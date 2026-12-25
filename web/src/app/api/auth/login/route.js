@@ -1,5 +1,6 @@
+import { publicAccount } from "@/core/profile.js";
 import { NextResponse } from "next/server";
-import { ensureDbReady, User } from "@/core/models/index.js";
+import { ensureDbReady, User, UserProfile } from "@/core/models/index.js";
 import { verifyPassword, signSessionToken, sessionCookieOptions } from "@/core/auth.js";
 import { checkRateLimit, rateLimitResponse } from "@/core/rate-limit.js";
 
@@ -9,22 +10,23 @@ export async function POST(request) {
 
   try {
     const body = await request.json();
-    const username = String(body.username || "").trim().toLowerCase();
+    const username = String(body.identifier || body.username || "").trim().toLowerCase();
     const password = String(body.password || "");
 
-    if (!username || !password || password.length > 256) {
-      return NextResponse.json({ error: "Username and password are required." }, { status: 400 });
+    if (!username || username.length > 254 || !password || password.length > 256) {
+      return NextResponse.json({ error: "Email or username and password are required." }, { status: 400 });
     }
 
     await ensureDbReady();
-    const user = await User.findOne({ where: { username } });
+    const profileByEmail = username.includes("@") ? await UserProfile.findOne({where:{email:username}}) : null;
+    const user = username.includes("@") ? (profileByEmail ? await User.findByPk(profileByEmail.userId) : null) : await User.findOne({ where: { username } });
     if (!user || !verifyPassword(password, user.passwordHash)) {
-      return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
+      return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });
     }
 
     const token = signSessionToken({ id: user.id, username: user.username, displayName: user.displayName });
     const res = NextResponse.json({
-      user: { id: user.id, username: user.username, displayName: user.displayName, role: user.role, score: user.score },
+      user: publicAccount(user, profileByEmail || await UserProfile.findByPk(user.id)),
     });
     res.cookies.set(sessionCookieOptions(token));
     return res;

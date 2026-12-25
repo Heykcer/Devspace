@@ -25,7 +25,7 @@ export default function LoginPage() {
       if (!res.ok) {
         setError(data.error || "Login failed");
       } else {
-        router.push("/");
+        router.push(data.user?.profile ? "/" : "/profile");
         router.refresh();
       }
     } catch {
@@ -38,7 +38,7 @@ export default function LoginPage() {
   return (
     <div className="auth-panel mx-auto rounded-lg border border-line bg-panel p-6">
       <p className="ds-eyebrow mb-3">DevSpace account</p><h1 className="text-lg font-semibold text-ink">Sign in to DevSpace</h1>
-      <p className="mt-1 text-xs text-muted">Use your team username and password.</p>
+      <p className="mt-1 text-xs text-muted">Use your email or username and password.</p>
 
       {error && (
         <div role="alert" className="mt-4 rounded-md border border-danger bg-danger-soft px-3 py-2 text-xs text-danger">
@@ -48,14 +48,14 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3">
         <div>
-          <label className="block text-xs font-medium text-ink">Username</label>
+          <label className="block text-xs font-medium text-ink">Email or username</label>
           <input
             type="text"
-            aria-label="Username" autoComplete="username"
+            aria-label="Email or username" autoComplete="username"
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="e.g. tanjil"
+            placeholder="Email or username"
             className="mt-1 w-full rounded-md border border-inputline px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>

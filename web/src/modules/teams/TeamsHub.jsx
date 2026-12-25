@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export function TeamsHub() {
+  const [error,setError]=useState("");
   const [teams, setTeams] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
   const [activity, setActivity] = useState([]);
@@ -40,7 +42,7 @@ export function TeamsHub() {
     if (res.ok) {
       setTeamName("");
       loadAll();
-    }
+    } else setError((await res.json()).error || "Could not create team");
   }
 
   async function joinTeam(teamId) {
@@ -51,10 +53,15 @@ export function TeamsHub() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "invite", teamId, username }),
     });
-    if (!res.ok) window.alert((await res.json()).error || "Could not add member");
+    if (!res.ok) setError((await res.json()).error || "Could not add member"); else setError("");
     loadAll();
   }
 
+  async function leave(teamId,userId){
+    if(!window.confirm(userId?"Remove this member?":"Leave this team? Ownership passes to another member if necessary."))return;
+    const r=await fetch("/api/teams",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:userId?"remove":"leave",teamId,userId})});
+    if(!r.ok)setError((await r.json()).error||"Unable to update team");else{setError("");loadAll();}
+  }
   return (
     <div className="space-y-6 teams-page">
       <div className="border-b border-line pb-4">
@@ -62,6 +69,8 @@ export function TeamsHub() {
         <p className="text-xs text-muted">Form ICPC/IICPC or hackathon squads and track member contributions.</p>
       </div>
 
+      <p className="ds-muted text-sm">ICPC training rosters support up to three current students reporting the same institution. <Link href="/profile" className="underline">Complete your education profile</Link>. Official eligibility and coach registration must be checked separately.</p>
+      {error&&<p role="alert" className="text-danger">{error}</p>}
       <form onSubmit={createTeam} className="flex flex-wrap gap-2 rounded-lg border border-line bg-panel p-4">
         <input
           type="text"
@@ -111,10 +120,12 @@ export function TeamsHub() {
                     </button>}
                   </div>
                 </div>
+                {t.track==="ICPC"&&<p className="mt-2 text-xs text-muted">{t.members.length}/3 contestants · {t.rosterIssue|| (t.rosterComplete?"Self-reported roster matches":"Roster incomplete")} · Not officially verified</p>}
+                <button className="small-action" onClick={()=>leave(t.id)}>Leave team</button>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {(t.members || []).map((m) => (
                     <span key={m.id} className="rounded bg-soft px-2 py-0.5 text-xs text-ink">
-                      @{m.username} ({m.score})
+                      @{m.username} ({m.score}) {t.canManage&&m.id!==t.createdBy&&<button className="ml-1 underline" onClick={()=>leave(t.id,m.id)}>Remove</button>}
                     </span>
                   ))}
                 </div>

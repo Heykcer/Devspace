@@ -1,5 +1,7 @@
+import { rosterTransaction, teamProfiles } from "@/core/profile.js";
+import { rosterIssue } from "@/core/profile-rules.mjs";
 import { NextResponse } from "next/server";
-import { ensureDbReady, Team, TeamMember, User, Problem, ActivityLog, Notification } from "@/core/models/index.js";
+import { ensureDbReady, Team, TeamMember, User, UserProfile, Problem, ActivityLog, Notification } from "@/core/models/index.js";
 import { getSessionUser } from "@/core/auth.js";
 import { checkRateLimit, rateLimitResponse } from "@/core/rate-limit.js";
 
@@ -20,13 +22,15 @@ export async function GET(request) {
   users.sort((a,b) => b.score-a.score);
 
   const userMap = new Map(users.map((u) => [u.id, u]));
+  const profiles = await UserProfile.findAll({where:{userId:users.map(u=>u.id)}});
   const enrichedTeams = teams.map((t) => {
     const members = memberships
       .filter((m) => m.teamId === t.id)
       .map((m) => ({ ...userMap.get(m.userId)?.toJSON(), teamRole: m.role }))
       .filter((m) => m.id);
     const totalScore = members.reduce((sum, m) => sum + (m.score || 0), 0);
-    return { ...t.toJSON(), members, totalScore };
+    const issue=t.track==="ICPC"?rosterIssue(members.map(m=>profiles.find(p=>p.userId===m.id))):"";
+    return { ...t.toJSON(), members, totalScore, rosterIssue:issue, rosterComplete:t.track==="ICPC"&&!issue&&members.length===3 };
   });
 
   enrichedTeams.sort((a, b) => b.totalScore - a.totalScore);
@@ -47,35 +51,50 @@ export async function POST(request) {
   const body = await request.json();
   await ensureDbReady();
 
-  if (body.action === "join") return NextResponse.json({ error: "Ask the team owner to add you." }, { status: 403 });
-  if (body.action === "invite") {
-    const team = await Team.findOne({ where: { id: body.teamId, createdBy: session.id } });
-    if (!team) return NextResponse.json({ error: "Team not found" }, { status: 404 });
-    const member = await User.findOne({ where: { username: String(body.username || "").trim().toLowerCase() } });
-    if (!member) return NextResponse.json({ error: "User not found" }, { status: 404 });
-    await TeamMember.findOrCreate({ where: { teamId: team.id, userId: member.id }, defaults: { role: "Member" } });
-    return NextResponse.json({ ok: true });
-  }
-
-  const name = String(body.name || "").trim().slice(0, 80);
-  if (!name) return NextResponse.json({ error: "Team name is required" }, { status: 400 });
-
-  const existing = await Team.findOne({ where: { name } });
-  if (existing) return NextResponse.json({ error: "Team name already exists" }, { status: 409 });
-
-  const team = await Team.create({
-    name,
-    track: String(body.track || "ICPC").slice(0, 40),
-    createdBy: session.id,
+  return rosterTransaction(async transaction => {
+    const fail=(error,status=400)=>NextResponse.json({error},{status});
+    const actor=await User.findByPk(session.id,{transaction});
+    if(!actor)return fail("Sign in required",401);
+    if(body.action === "leave" || body.action === "remove") {
+      const team=await Team.findByPk(body.teamId,{transaction});
+      if(!team)return fail("Team not found",404);
+      const target=body.action==="leave"?session.id:body.userId;
+      if(body.action==="remove" && team.createdBy!==session.id)return fail("Forbidden",403);
+      const membership=await TeamMember.findOne({where:{teamId:team.id,userId:target},transaction});
+      if(!membership)return fail("Membership not found",404);
+      if(target===team.createdBy){
+        const remaining=await TeamMember.findAll({where:{teamId:team.id},transaction,order:[["createdAt","ASC"],["id","ASC"]]});
+        const next=remaining.find(m=>m.userId!==target);
+        if(next){await team.update({createdBy:next.userId},{transaction});await next.update({role:"Lead"},{transaction});}
+        else await team.destroy({transaction});
+      }
+      await membership.destroy({transaction});return NextResponse.json({ok:true});
+    }
+    if (body.action === "join") return fail("Ask the team owner to add you.",403);
+    if (body.action === "invite") {
+      const team=await Team.findOne({where:{id:body.teamId,createdBy:session.id},transaction});
+      if(!team)return fail("Team not found",404);
+      const member=await User.findOne({where:{username:String(body.username||"").trim().toLowerCase()},transaction});
+      if(!member)return fail("User not found",404);
+      const roster=await teamProfiles(team.id,transaction);
+      if(roster.some(r=>r.id===member.id))return NextResponse.json({ok:true});
+      if(team.track==="ICPC"){
+        const issue=rosterIssue([...roster.map(r=>r.profile),await UserProfile.findByPk(member.id,{transaction})]);
+        if(issue)return fail(issue,409);
+      }
+      await TeamMember.create({teamId:team.id,userId:member.id,role:"Member"},{transaction});
+      return NextResponse.json({ok:true});
+    }
+    if(body.action)return fail("Unknown action");
+    const name=String(body.name||"").trim();
+    const track=String(body.track||"ICPC");
+    if(!name||name.length>80)return fail("Team name must be 1–80 characters");
+    if(!["ICPC","IICPC","Hackathon","Client Project","Research"].includes(track))return fail("Invalid track");
+    if(track==="ICPC") {const issue=rosterIssue([await UserProfile.findByPk(actor.id,{transaction})]);if(issue)return fail(issue,409);}
+    if(await Team.findOne({where:{name},transaction}))return fail("Team name already exists",409);
+    const team=await Team.create({name,track,createdBy:session.id},{transaction});
+    await TeamMember.create({teamId:team.id,userId:session.id,role:"Lead"},{transaction});
+    await ActivityLog.create({userId:session.id,username:session.username,action:"team.created",target:team.name},{transaction});
+    return NextResponse.json({data:team},{status:201});
   });
-
-  await TeamMember.create({ teamId: team.id, userId: session.id, role: "Lead" });
-  await ActivityLog.create({
-    userId: session.id,
-    username: session.username,
-    action: "team.created",
-    target: team.name,
-  });
-
-  return NextResponse.json({ data: team }, { status: 201 });
 }

@@ -182,3 +182,19 @@ export const AcademyProgress = sequelize.define('AcademyProgress', {
   notes:{type:DataTypes.TEXT,defaultValue:''},
   reviewAt:{type:DataTypes.DATE,allowNull:true},
 }, {tableName:'academy_progress',indexes:[{fields:['userId','reviewAt']}]});
+
+// Separate additive table: existing accounts and learning records remain intact.
+export const UserProfile = sequelize.define("UserProfile", {
+  userId: {type:DataTypes.UUID,primaryKey:true,references:{model:"users",key:"id"},onDelete:"CASCADE"},
+  email: {type:DataTypes.STRING(254),allowNull:false,unique:true},
+  educationStatus: {type:DataTypes.STRING(20),allowNull:false},
+  institution: {type:DataTypes.STRING(160),defaultValue:""},
+  institutionDomain: {type:DataTypes.STRING(253),defaultValue:""},
+  country: {type:DataTypes.STRING(80),defaultValue:""},
+  degree: {type:DataTypes.STRING(80),defaultValue:""},
+  branch: {type:DataTypes.STRING(100),defaultValue:""},
+  startYear: {type:DataTypes.STRING(4),defaultValue:""},
+  graduationYear: {type:DataTypes.STRING(4),defaultValue:""},
+  codeforcesHandle: {type:DataTypes.STRING(40),defaultValue:""},
+  leetcodeHandle: {type:DataTypes.STRING(60),defaultValue:""},
+}, {tableName:"user_profiles"});

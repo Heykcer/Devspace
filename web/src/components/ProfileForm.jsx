@@ -1,0 +1,25 @@
+'use client';
+import {useState} from 'react';
+import {useRouter} from 'next/navigation';
+const inputClass='mt-1 w-full rounded-md border border-inputline bg-panel px-3 py-2 text-sm';
+export function ProfileForm({user,register=false}){
+  const router=useRouter();
+  const [form,setForm]=useState({educationStatus:'student',...user?.profile,displayName:user?.displayName||'',username:user?.username||'',password:'',confirmPassword:'',currentPassword:'',newPassword:''});
+  const [savedEmail,setSavedEmail]=useState(user?.profile?.email||"");
+  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[success,setSuccess]=useState('');
+  const set=(key,value)=>setForm(f=>({...f,[key]:value}));
+  function field(key,label,opts={}){return <label key={key} className="block text-sm font-medium text-ink">{label}<input className={inputClass} name={key} value={form[key]||''} onChange={e=>set(key,e.target.value)} {...opts}/></label>}
+  async function save(e){e.preventDefault();setError('');setSuccess('');setBusy(true);try{const r=await fetch(register?'/api/auth/register':'/api/profile',{method:register?'POST':'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to save');if(register){router.push('/');router.refresh();}else{setForm(f=>({...f,password:'',currentPassword:'',newPassword:'',confirmPassword:''}));setSavedEmail(d.user.profile.email);setSuccess('Profile saved.');router.refresh();}}catch(e){setError(e.message)}finally{setBusy(false)}}
+  const emailChanged=!savedEmail||form.email?.trim().toLowerCase()!==savedEmail;
+  return <form onSubmit={save} className="space-y-5">
+    {error&&<p role="alert" className="text-danger">{error}</p>}{success&&<p role="status" className="text-ink">{success}</p>}
+    <section className="ds-panel p-4 space-y-3"><h2 className="font-semibold">Account details</h2><div className="grid gap-3 sm:grid-cols-2">
+    {field('displayName','Full name',{required:true,maxLength:80,autoComplete:'name'})}{field('username','Username',{required:true,minLength:3,maxLength:40,pattern:'[a-zA-Z0-9_\\-]{3,40}',disabled:!register,autoComplete:'username'})}{field('email','Email address',{type:'email',required:true,maxLength:254,autoComplete:'email'})}</div><p className="ds-muted text-xs">Email is private and required for your account. Email ownership is not yet verified.</p></section>
+    <section className="ds-panel p-4 space-y-3"><h2 className="font-semibold">Education</h2><label className="block text-sm">Education status<select className={inputClass} value={form.educationStatus} onChange={e=>set('educationStatus',e.target.value)}><option value="student">Current student</option><option value="graduate">Graduate</option><option value="other">Other / independent learner</option></select></label>
+    {form.educationStatus!=='other'&&<div className="grid gap-3 sm:grid-cols-2">{field('institution','Official college / university name',{required:true,maxLength:160})}{field('institutionDomain','Official institution website domain',{required:true,placeholder:'college.ac.in',maxLength:253})}{field('country','Country',{required:true,maxLength:80})}{field('degree','Degree / programme',{required:true,placeholder:'B.Tech',maxLength:80})}{field('branch','Department / branch',{required:true,placeholder:'Computer Science',maxLength:100})}{field('startYear','Enrollment year',{required:true,inputMode:'numeric',pattern:'[0-9]{4}',maxLength:4})}{field('graduationYear','Expected / actual graduation year',{required:true,inputMode:'numeric',pattern:'[0-9]{4}',maxLength:4})}</div>}
+    <p className="ds-muted text-xs">Use the same official institution name and domain as your teammates. This is a self-reported matching check, not official ICPC eligibility verification.</p></section>
+    <section className="ds-panel p-4 space-y-3"><h2 className="font-semibold">Competitive programming (optional)</h2><div className="grid gap-3 sm:grid-cols-2">{field('codeforcesHandle','Codeforces handle',{maxLength:40})}{field('leetcodeHandle','LeetCode handle',{maxLength:60})}</div></section>
+    <section className="ds-panel p-4 space-y-3"><h2 className="font-semibold">{register?'Create password':'Account security'}</h2>{register?field('password','Password',{type:'password',required:true,minLength:8,maxLength:256,autoComplete:'new-password'}):<>{field('currentPassword','Current password (required to set/change email or password)',{type:'password',required:emailChanged||!!form.newPassword,maxLength:256,autoComplete:'current-password'})}{field('newPassword','New password (optional)',{type:'password',minLength:8,maxLength:256,autoComplete:'new-password'})}</>}{(register||form.newPassword)&&field('confirmPassword','Confirm password',{type:'password',required:true,minLength:8,maxLength:256,autoComplete:'new-password'})}</section>
+    <button className="ds-button" type="submit" disabled={busy}>{busy?'Saving…':register?'Create account':'Save profile'}</button>
+  </form>
+}
