@@ -5,7 +5,9 @@ const COOKIE_NAME = "devspace_session";
 const SESSION_TTL_SEC = 60 * 60 * 24 * 7; // 7 days
 
 function getSecret() {
-  return process.env.SESSION_SECRET || "devspace-local-dev-secret-change-in-prod";
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 32 || secret === "change-this-to-a-long-random-secret-string") throw new Error("SESSION_SECRET must contain at least 32 characters");
+  return secret;
 }
 
 export function hashPassword(password) {

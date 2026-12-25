@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function BrandLogo() {
   return (
-    <Link href="/" className="inline-flex items-center gap-2.5 text-zinc-950 hover:opacity-85 transition-opacity">
+    <Link href="/" className="inline-flex items-center gap-2.5 text-ink hover:opacity-85 transition-opacity">
       <svg
         width="24"
         height="24"

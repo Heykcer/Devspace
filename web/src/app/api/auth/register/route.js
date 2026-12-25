@@ -12,13 +12,13 @@ export async function POST(request) {
     const username = String(body.username || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
     const displayName = String(body.displayName || username).trim().slice(0, 80);
     const password = String(body.password || "");
-    const role = String(body.role || "Member").trim().slice(0, 40);
+    const role = "Member";
 
     if (username.length < 3 || username.length > 40) {
       return NextResponse.json({ error: "Username must be 3-40 alphanumeric characters." }, { status: 400 });
     }
-    if (password.length < 6) {
-      return NextResponse.json({ error: "Password must be at least 6 characters." }, { status: 400 });
+    if (password.length < 8 || password.length > 256) {
+      return NextResponse.json({ error: "Password must be 8–256 characters." }, { status: 400 });
     }
 
     await ensureDbReady();

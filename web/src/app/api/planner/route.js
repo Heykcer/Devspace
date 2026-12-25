@@ -31,7 +31,7 @@ export async function POST(request) {
 
   if (body.type === "schedule") {
     const title = String(body.title || "").trim().slice(0, 160);
-    if (!title || !body.scheduledAt) {
+    if (!title || !body.scheduledAt || !Number.isFinite(Date.parse(body.scheduledAt))) {
       return NextResponse.json({ error: "Title and scheduledAt are required" }, { status: 400 });
     }
     const schedule = await Schedule.create({
@@ -62,7 +62,7 @@ export async function POST(request) {
   if (!title) return NextResponse.json({ error: "Plan title is required" }, { status: 400 });
 
   const rawMilestones = Array.isArray(body.milestones) ? body.milestones : [];
-  const milestones = rawMilestones.map((m, idx) => ({
+  const milestones = rawMilestones.slice(0, 100).map((m, idx) => ({
     id: `${Date.now()}-${idx}`,
     text: String(m).trim().slice(0, 140),
     done: false,

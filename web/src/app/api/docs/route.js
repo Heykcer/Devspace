@@ -19,7 +19,7 @@ export async function GET(request) {
     defaultSort: "updatedAt",
   });
 
-  const where = {};
+  const where = { userId: session.id };
   const category = searchParams.get("category");
   if (category && category !== "all") where.category = category;
   if (search) {
@@ -50,10 +50,9 @@ export async function POST(request) {
     title,
     category: String(body.category || "docs").slice(0, 30),
     tags: String(body.tags || "").slice(0, 200),
-    content: String(body.content || ""),
+    content: String(body.content || "").slice(0, 200000),
   });
 
-  await User.increment({ score: 5 }, { where: { id: session.id } });
   await ActivityLog.create({
     userId: session.id,
     username: session.username,
@@ -75,12 +74,12 @@ export async function PUT(request) {
   if (!body.id) return NextResponse.json({ error: "id is required" }, { status: 400 });
 
   await ensureDbReady();
-  const doc = await Doc.findByPk(body.id);
+  const doc = await Doc.findOne({ where: { id: body.id, userId: session.id } });
   if (!doc) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   if (body.title !== undefined) doc.title = String(body.title).trim().slice(0, 180);
   if (body.tags !== undefined) doc.tags = String(body.tags).slice(0, 200);
-  if (body.content !== undefined) doc.content = String(body.content);
+  if (body.content !== undefined) doc.content = String(body.content).slice(0, 200000);
   doc.lastEditedBy = session.username;
   await doc.save();
 
@@ -106,6 +105,7 @@ export async function DELETE(request) {
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
 
   await ensureDbReady();
-  await Doc.destroy({ where: { id } });
+  const deleted = await Doc.destroy({ where: { id, userId: session.id } });
+  if (!deleted) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

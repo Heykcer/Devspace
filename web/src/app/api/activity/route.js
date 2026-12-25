@@ -15,6 +15,6 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const { page, limit, offset, order } = getPaginationParams(searchParams, { defaultLimit: 20 });
 
-  const { rows, count } = await ActivityLog.findAndCountAll({ limit, offset, order });
+  const { rows, count } = await ActivityLog.findAndCountAll({ where: { userId: session.id }, limit, offset, order });
   return NextResponse.json(paginatedResponse({ rows, count, page, limit }));
 }

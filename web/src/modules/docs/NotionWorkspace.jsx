@@ -15,7 +15,7 @@ export function NotionWorkspace({ category = "docs", heading = "Project Document
   async function loadDocs() {
     const params = new URLSearchParams({ category, limit: "50", search });
     const res = await fetch(`/api/docs?${params.toString()}`);
-    if (!res.ok) return;
+    if (!res.ok) { setStatusMsg(res.status === 401 ? "Sign in to access your documents." : "Could not load documents."); return; }
     const data = await res.json();
     const list = data.data || [];
     setDocs(list);
@@ -50,7 +50,7 @@ export function NotionWorkspace({ category = "docs", heading = "Project Document
       const { data } = await res.json();
       await loadDocs();
       selectDoc(data);
-    }
+    } else setStatusMsg("Could not create document. Sign in and retry.");
   }
 
   async function saveDoc() {
@@ -64,7 +64,7 @@ export function NotionWorkspace({ category = "docs", heading = "Project Document
       setStatusMsg("Saved");
       setTimeout(() => setStatusMsg(""), 1500);
       loadDocs();
-    }
+    } else setStatusMsg("Save failed. Your draft is still in the editor.");
   }
 
   function exportMarkdown() {
@@ -80,14 +80,14 @@ export function NotionWorkspace({ category = "docs", heading = "Project Document
   const activeDoc = docs.find((d) => d.id === activeId);
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
-      <aside className="rounded-lg border border-zinc-200 bg-white p-3 lg:col-span-1">
-        <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{heading}</h2>
+    <div className="knowledge-page space-y-5"><header><p className="ds-eyebrow">Knowledge workspace</p><h1 className="font-semibold mt-2">{heading}</h1><p className="ds-muted mt-1">{category === "research" ? "Organize research notes and reading references." : "Write, organize and export engineering documentation."}</p></header><div className="knowledge-layout grid grid-cols-1 gap-4 lg:grid-cols-4">
+      <aside className="knowledge-index rounded-lg border border-line bg-panel p-3 lg:col-span-1">
+        <div className="flex items-center justify-between border-b border-line pb-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">{heading}</h2>
           <button
             type="button"
             onClick={createNew}
-            className="rounded bg-zinc-900 px-2 py-1 text-xs font-medium text-white hover:bg-zinc-800"
+            className="rounded bg-primary px-2 py-1 text-xs font-medium text-onprimary hover:bg-primary-hover"
           >
             + New
           </button>
@@ -96,8 +96,8 @@ export function NotionWorkspace({ category = "docs", heading = "Project Document
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filter pages..."
-          className="mt-2 w-full rounded border border-zinc-200 px-2.5 py-1 text-xs focus:border-zinc-900 focus:outline-none"
+          aria-label="Filter pages" placeholder="Filter pages..."
+          className="mt-2 w-full rounded border border-line px-2.5 py-1 text-xs focus:border-primary focus:outline-none"
         />
         <div className="mt-2 space-y-1">
           {docs.map((d) => (
@@ -106,11 +106,11 @@ export function NotionWorkspace({ category = "docs", heading = "Project Document
               type="button"
               onClick={() => selectDoc(d)}
               className={`w-full rounded px-2.5 py-1.5 text-left text-xs ${
-                d.id === activeId ? "bg-zinc-900 font-medium text-white" : "text-zinc-700 hover:bg-zinc-100"
+                d.id === activeId ? "bg-primary font-medium text-onprimary" : "text-ink hover:bg-soft"
               }`}
             >
               <div className="truncate">{d.title}</div>
-              <div className={`text-[10px] ${d.id === activeId ? "text-zinc-300" : "text-zinc-400"}`}>
+              <div className={`text-[10px] ${d.id === activeId ? "text-onprimary" : "text-muted"}`}>
                 @{d.lastEditedBy}
               </div>
             </button>
@@ -118,40 +118,41 @@ export function NotionWorkspace({ category = "docs", heading = "Project Document
         </div>
       </aside>
 
-      <section className="rounded-lg border border-zinc-200 bg-white p-4 lg:col-span-3">
+      <section className="knowledge-editor rounded-lg border border-line bg-panel p-4 lg:col-span-3">
+        {statusMsg && <p role="status" className="ds-muted mb-3">{statusMsg}</p>}
         {!activeDoc ? (
-          <div className="py-16 text-center text-sm text-zinc-500">
-            Select a page or click <strong>+ New</strong> to create one.
+          <div className="knowledge-empty text-center text-sm text-muted">
+            <span className="empty-mark" aria-hidden="true">¶</span><h2 className="text-lg font-semibold text-ink mb-2">Your writing space</h2>Select a page or click <strong>+ New</strong> to create one.
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="flex-1 text-lg font-semibold text-zinc-950 focus:outline-none"
+                aria-label="Document title" className="flex-1 text-lg font-semibold text-ink focus:outline-none"
               />
               <div className="flex items-center gap-2">
-                {statusMsg && <span className="text-xs text-zinc-500">{statusMsg}</span>}
+                {statusMsg && <span className="text-xs text-muted">{statusMsg}</span>}
                 <button
                   type="button"
                   onClick={() => setPreview((v) => !v)}
-                  className="rounded border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+                  className="rounded border border-line px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft"
                 >
                   {preview ? "Edit" : "Preview"}
                 </button>
                 <button
                   type="button"
                   onClick={exportMarkdown}
-                  className="rounded border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+                  className="rounded border border-line px-2.5 py-1 text-xs font-medium text-ink hover:bg-soft"
                 >
                   Export .md
                 </button>
                 <button
                   type="button"
                   onClick={saveDoc}
-                  className="rounded bg-zinc-900 px-3 py-1 text-xs font-medium text-white hover:bg-zinc-800"
+                  className="rounded bg-primary px-3 py-1 text-xs font-medium text-onprimary hover:bg-primary-hover"
                 >
                   Save
                 </button>
@@ -162,12 +163,12 @@ export function NotionWorkspace({ category = "docs", heading = "Project Document
               type="text"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
-              placeholder="Tags (comma separated)"
-              className="w-full rounded border border-zinc-200 px-2.5 py-1 text-xs text-zinc-600 focus:border-zinc-900 focus:outline-none"
+              aria-label="Document tags" placeholder="Tags (comma separated)"
+              className="w-full rounded border border-line px-2.5 py-1 text-xs text-muted focus:border-primary focus:outline-none"
             />
 
             {preview ? (
-              <pre className="min-h-[360px] whitespace-pre-wrap rounded border border-zinc-100 bg-zinc-50 p-4 font-sans text-sm leading-relaxed text-zinc-800">
+              <pre className="min-h-[360px] whitespace-pre-wrap rounded border border-line bg-canvas p-4 font-sans text-sm leading-relaxed text-ink">
                 {content}
               </pre>
             ) : (
@@ -175,13 +176,13 @@ export function NotionWorkspace({ category = "docs", heading = "Project Document
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 rows={16}
-                className="w-full rounded border border-zinc-200 p-3 font-mono text-sm text-zinc-800 focus:border-zinc-900 focus:outline-none"
-                placeholder="Write Markdown..."
+                className="w-full rounded border border-line p-3 font-mono text-sm text-ink focus:border-primary focus:outline-none"
+                aria-label="Document content" placeholder="Write Markdown..."
               />
             )}
           </div>
         )}
       </section>
-    </div>
+    </div></div>
   );
 }

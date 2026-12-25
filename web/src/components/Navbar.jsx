@@ -1,151 +1,25 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { MODULE_REGISTRY } from "@/core/registry.js";
-import { BrandLogo } from "./BrandLogo.jsx";
-
-export function Navbar() {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [user, setUser] = useState(null);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [notifOpen, setNotifOpen] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((d) => {
-        setUser(d.user || null);
-        if (d.user) {
-          fetch("/api/notifications?limit=10")
-            .then((nr) => nr.json())
-            .then((nd) => {
-              setNotifications(nd.data || []);
-              setUnreadCount(nd.unreadCount || 0);
-            })
-            .catch(() => {});
-        }
-      })
-      .catch(() => {});
-  }, [pathname]);
-
-  async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    setUser(null);
-    router.push("/login");
-  }
-
-  async function markAllRead() {
-    await fetch("/api/notifications", { method: "PATCH", body: JSON.stringify({}) });
-    setUnreadCount(0);
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-  }
-
-  return (
-    <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-6 overflow-x-auto">
-          <BrandLogo />
-          <nav className="flex items-center gap-1">
-            {MODULE_REGISTRY.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className={`rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
-                    active
-                      ? "bg-zinc-900 text-white"
-                      : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {user ? (
-            <>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen((v) => !v)}
-                  className="relative rounded-md border border-zinc-200 p-1.5 text-zinc-700 hover:bg-zinc-100"
-                  aria-label="Notifications"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                  </svg>
-                  {unreadCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-zinc-900 px-1 text-[10px] font-semibold text-white">
-                      {unreadCount}
-                    </span>
-                  )}
-                </button>
-
-                {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg">
-                    <div className="mb-2 flex items-center justify-between border-b border-zinc-100 pb-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                        Notifications
-                      </span>
-                      <button
-                        type="button"
-                        onClick={markAllRead}
-                        className="text-xs font-medium text-zinc-600 hover:text-zinc-950"
-                      >
-                        Mark all read
-                      </button>
-                    </div>
-                    <div className="max-h-64 space-y-2 overflow-y-auto">
-                      {notifications.length === 0 ? (
-                        <p className="py-4 text-center text-xs text-zinc-500">No notifications yet.</p>
-                      ) : (
-                        notifications.map((n) => (
-                          <div
-                            key={n.id}
-                            className={`rounded-md border p-2 text-xs ${
-                              n.isRead ? "border-zinc-100 bg-zinc-50 text-zinc-600" : "border-zinc-200 bg-white text-zinc-900"
-                            }`}
-                          >
-                            <div className="font-medium">{n.title}</div>
-                            <div className="mt-0.5 text-zinc-500">{n.message}</div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <span className="hidden text-xs font-medium text-zinc-600 sm:inline">
-                @{user.username} ({user.score} pts)
-              </span>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
-              >
-                Sign out
-              </button>
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800"
-            >
-              Sign in
-            </Link>
-          )}
-        </div>
-      </div>
-    </header>
-  );
+'use client';
+import Link from 'next/link';
+import {usePathname,useRouter} from 'next/navigation';
+import {useEffect,useState,useRef} from 'react';
+import {MODULE_REGISTRY} from '@/core/registry.js';
+import {BrandLogo} from './BrandLogo.jsx';
+import {Icon} from './Icon.jsx';
+const groups=[['Workspace',['overview','projects','planner','teams']],['Training',['learn','competitions','typing']],['Knowledge',['docs','research']]];
+export function Navbar(){
+ const pathname=usePathname(),router=useRouter();
+ const [user,setUser]=useState(null),[notifications,setNotifications]=useState([]),[unread,setUnread]=useState(0),[notif,setNotif]=useState(false),[menu,setMenu]=useState(false),[collapsed,setCollapsed]=useState(false),[theme,setTheme]=useState('system'),[query,setQuery]=useState(''),[error,setError]=useState('');
+ const dialog=useRef(null),search=useRef(null);
+ useEffect(()=>{let live=true;setMenu(false);setNotif(false);setError('');fetch('/api/auth/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async d=>{if(!live)return;setUser(d?.user||null);setNotifications([]);setUnread(0);if(d?.user){try{const r=await fetch('/api/notifications?limit=10');if(r.ok){const n=await r.json();if(live){setNotifications(n.data||[]);setUnread(n.unreadCount||0)}}}catch{if(live)setError('Unable to load notifications')}}}).catch(()=>{if(live)setUser(null)});return()=>{live=false}},[pathname]);
+ useEffect(()=>{try{const t=localStorage.getItem('devspace-theme');if(['light','dark','system'].includes(t))setTheme(t);setCollapsed(localStorage.getItem('devspace-sidebar')==='collapsed')}catch{}},[]);
+ function changeTheme(t){setTheme(t);document.documentElement.dataset.theme=t;try{localStorage.setItem('devspace-theme',t)}catch{}}
+ useEffect(()=>{document.documentElement.dataset.sidebar=collapsed?'collapsed':'expanded'},[collapsed]);
+ function toggleSidebar(){const next=!collapsed;setCollapsed(next);try{localStorage.setItem('devspace-sidebar',next?'collapsed':'expanded')}catch{}}
+ function openSearch(){setQuery('');dialog.current?.showModal();search.current?.focus()}
+ useEffect(()=>{function key(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.current?.open)openSearch()}if(e.key==='Escape'){setMenu(false);setNotif(false)}}window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[]);
+ async function logout(){try{const r=await fetch('/api/auth/logout',{method:'POST'});if(!r.ok)throw Error('Sign out failed');setUser(null);router.push('/login');router.refresh()}catch(e){setError(e.message)}}
+ async function markRead(){try{const r=await fetch('/api/notifications',{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('Could not mark notifications read');setUnread(0);setNotifications(old=>old.map(n=>({...n,isRead:true})))}catch(e){setError(e.message)}}
+ const current=MODULE_REGISTRY.find(i=>i.href===pathname)?.label|| (pathname==='/register'?'Create account':'Sign in');
+ const matches=MODULE_REGISTRY.filter(i=>`${i.label} ${i.id}`.toLowerCase().includes(query.toLowerCase()));
+ return <><button className={`mobile-scrim ${menu?'is-open':''}`} aria-label="Close navigation" onClick={()=>setMenu(false)} tabIndex={menu?0:-1}/><aside id="workspace-navigation" className={`workspace-nav ${menu?'is-open':''}`}><div className="nav-inner"><div className="brand-row"><BrandLogo/><button className="icon-button desktop-toggle" onClick={toggleSidebar} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'}><Icon name="panel"/></button><button className="icon-button mobile-toggle" aria-label="Close menu" onClick={()=>setMenu(false)}><Icon name="close"/></button></div><div className="workspace-label"><span className="workspace-monogram">D</span><span className="nav-label"><strong>Personal workspace</strong><small>Developer hub</small></span></div><nav className="nav-links" aria-label="Main navigation">{groups.map(([label,ids])=><section key={label}><p className="nav-group">{label}</p>{ids.map(id=>{const item=MODULE_REGISTRY.find(i=>i.id===id);return <Link key={id} href={item.href} title={item.label} aria-current={pathname===item.href?'page':undefined} className="nav-item" onClick={()=>setMenu(false)}><Icon name={id}/><span className="nav-label">{item.label}</span></Link>})}</section>)}</nav><div className="nav-account">{user?<><span className="workspace-monogram">{(user.username||'U').slice(0,2).toUpperCase()}</span><span className="nav-label account-name">@{user.username}</span><button className="small-action" onClick={logout}>Sign out</button></>:<Link className="ds-button w-full text-center" href="/login">Sign in</Link>}</div></div></aside><header className="workspace-topbar"><button className="icon-button mobile-toggle" aria-label="Open navigation" aria-expanded={menu} aria-controls="workspace-navigation" onClick={()=>setMenu(!menu)}><Icon name="menu"/></button><div className="breadcrumbs"><span>Workspace</span><span aria-hidden="true">/</span><strong>{current}</strong></div><div className="top-actions"><button className="search-trigger" aria-label="Find a module" onClick={openSearch}><Icon name="search"/><span>Find a module</span><kbd>Ctrl K</kbd></button><label className="theme-control"><Icon name="sun"/><select aria-label="Color theme" value={theme} onChange={e=>changeTheme(e.target.value)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>{user&&<div className="relative"><button className="icon-button relative" aria-label={`Notifications (${unread} unread)`} aria-expanded={notif} onClick={()=>setNotif(!notif)}><Icon name="bell"/>{unread>0&&<span className="notification-dot"/>}</button>{notif&&<section className="notification-panel ds-panel"><div className="flex justify-between gap-2"><h2>Notifications</h2><button className="small-action" onClick={markRead}>Mark all read</button></div><div className="max-h-72 overflow-auto">{notifications.length?notifications.map(n=><div className={`notice ${n.isRead?'':'notice-unread'}`} key={n.id}><strong>{n.title}</strong><p>{n.message}</p></div>):<p className="ds-muted py-5">No notifications yet.</p>}</div></section>}</div>}</div>{error&&<p role="alert" className="top-error">{error}</p>}</header><dialog ref={dialog} className="command-dialog" aria-label="Find a module" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}><div className="command-input"><Icon name="search"/><input ref={search} aria-label="Filter modules" placeholder="Go to a module…" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&matches.length){dialog.current.close();router.push(matches[0].href)}}}/><button className="icon-button" onClick={()=>dialog.current.close()} aria-label="Close search"><Icon name="close"/></button></div><div className="command-results">{matches.map(i=><Link key={i.id} href={i.href} onClick={()=>dialog.current.close()}><Icon name={i.id}/>{i.label}<Icon name="arrow" size={14}/></Link>)}{!matches.length&&<p className="ds-muted p-4">No matching modules.</p>}</div><footer>Navigate modules · Esc to close</footer></dialog></>;
 }

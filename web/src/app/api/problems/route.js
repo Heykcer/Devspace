@@ -49,14 +49,10 @@ export async function POST(request) {
     platform: String(body.platform || "ICPC").slice(0, 40),
     topic: String(body.topic || "DP").slice(0, 60),
     difficulty: String(body.difficulty || "Medium").slice(0, 20),
-    status: String(body.status || "Todo").slice(0, 20),
+    status: "Todo",
     url: String(body.url || "").slice(0, 300),
-    notes: String(body.notes || ""),
+    notes: String(body.notes || "").slice(0, 20000),
   });
-
-  if (problem.status === "Solved" || problem.status === "Upsolved") {
-    await User.increment({ score: 10 }, { where: { id: session.id } });
-  }
 
   await ActivityLog.create({
     userId: session.id,
@@ -77,26 +73,16 @@ export async function PATCH(request) {
 
   const body = await request.json();
   const { id, status } = body;
-  if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+  if (!id || !["Todo", "Attempted", "Solved", "Upsolved"].includes(status)) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
 
   await ensureDbReady();
   const problem = await Problem.findOne({ where: { id, userId: session.id } });
   if (!problem) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const wasSolved = problem.status === "Solved" || problem.status === "Upsolved";
-  const nowSolved = status === "Solved" || status === "Upsolved";
-
-  problem.status = String(status).slice(0, 20);
+  problem.status = status;
+  if (body.notes !== undefined) problem.notes = String(body.notes).slice(0, 20000);
+  if (body.url !== undefined) problem.url = String(body.url).slice(0, 300);
   await problem.save();
-
-  if (!wasSolved && nowSolved) {
-    await User.increment({ score: 10 }, { where: { id: session.id } });
-    await Notification.create({
-      userId: session.id,
-      title: "Problem Solved (+10 pts)",
-      message: `Marked "${problem.title}" as ${status}.`,
-    });
-  }
 
   await ActivityLog.create({
     userId: session.id,

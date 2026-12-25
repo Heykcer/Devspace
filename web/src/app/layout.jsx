@@ -8,10 +8,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-zinc-50 text-zinc-950">
+    <html lang="en" suppressHydrationWarning>
+      <body className="min-h-screen">
+        <script dangerouslySetInnerHTML={{__html: "try{var t=localStorage.getItem('devspace-theme');document.documentElement.dataset.theme=['light','dark','system'].includes(t)?t:'system';document.documentElement.dataset.sidebar=localStorage.getItem('devspace-sidebar')==='collapsed'?'collapsed':'expanded'}catch(e){}"}} />
+        <a className="skip-link" href="#main-content">Skip to content</a>
         <Navbar />
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+        <main id="main-content" className="workspace-main">{children}</main>
       </body>
     </html>
   );

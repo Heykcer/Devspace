@@ -12,7 +12,7 @@ export async function POST(request) {
     const username = String(body.username || "").trim().toLowerCase();
     const password = String(body.password || "");
 
-    if (!username || !password) {
+    if (!username || !password || password.length > 256) {
       return NextResponse.json({ error: "Username and password are required." }, { status: 400 });
     }
 

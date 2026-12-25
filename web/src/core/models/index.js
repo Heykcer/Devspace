@@ -160,9 +160,25 @@ export const TypingSession = sequelize.define(
   }
 );
 
-let synced = false;
+let ready;
 export async function ensureDbReady() {
-  if (synced) return;
-  await sequelize.sync();
-  synced = true;
+  if (!ready) ready = sequelize.sync().catch(error => { ready = undefined; throw error; });
+  return ready;
 }
+
+export const Project = sequelize.define("Project", {
+  id:{type:DataTypes.UUID,defaultValue:DataTypes.UUIDV4,primaryKey:true},
+  userId:{type:DataTypes.UUID,allowNull:false},
+  title:{type:DataTypes.STRING(160),allowNull:false},
+  category:{type:DataTypes.STRING(30),allowNull:false},
+  description:{type:DataTypes.TEXT,defaultValue:""},
+  tasks:{type:DataTypes.JSONB,defaultValue:[]},
+}, {tableName:"projects",indexes:[{fields:["userId","createdAt"]}]});
+
+export const AcademyProgress = sequelize.define('AcademyProgress', {
+  userId:{type:DataTypes.UUID,primaryKey:true,allowNull:false},
+  itemId:{type:DataTypes.STRING(100),primaryKey:true,allowNull:false},
+  status:{type:DataTypes.STRING(20),allowNull:false},
+  notes:{type:DataTypes.TEXT,defaultValue:''},
+  reviewAt:{type:DataTypes.DATE,allowNull:true},
+}, {tableName:'academy_progress',indexes:[{fields:['userId','reviewAt']}]});

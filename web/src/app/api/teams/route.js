@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureDbReady, Team, TeamMember, User, ActivityLog, Notification } from "@/core/models/index.js";
+import { ensureDbReady, Team, TeamMember, User, Problem, ActivityLog, Notification } from "@/core/models/index.js";
 import { getSessionUser } from "@/core/auth.js";
 import { checkRateLimit, rateLimitResponse } from "@/core/rate-limit.js";
 
@@ -11,14 +11,13 @@ export async function GET(request) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await ensureDbReady();
-  const [teams, memberships, users] = await Promise.all([
-    Team.findAll({ order: [["createdAt", "DESC"]] }),
-    TeamMember.findAll(),
-    User.findAll({
-      attributes: ["id", "username", "displayName", "role", "score"],
-      order: [["score", "DESC"]],
-    }),
-  ]);
+  const mine = await TeamMember.findAll({ where: { userId: session.id } });
+  const ids = mine.map(m => m.teamId);
+  const teams = await Team.findAll({ where: { id: ids } });
+  const memberships = await TeamMember.findAll({ where: { teamId: ids } });
+  const users = await User.findAll({ where: { id: [...new Set([session.id, ...memberships.map(m => m.userId)])] }, attributes: ["id", "username", "displayName", "role", "score"] });
+  for (const u of users) u.score = await Problem.count({ where: { userId: u.id, status: ["Solved", "Upsolved"] } });
+  users.sort((a,b) => b.score-a.score);
 
   const userMap = new Map(users.map((u) => [u.id, u]));
   const enrichedTeams = teams.map((t) => {
@@ -33,7 +32,7 @@ export async function GET(request) {
   enrichedTeams.sort((a, b) => b.totalScore - a.totalScore);
 
   return NextResponse.json({
-    teams: enrichedTeams,
+    teams: enrichedTeams.map(t => ({ ...t, canManage: t.createdBy === session.id })),
     leaderboard: users,
   });
 }
@@ -48,28 +47,13 @@ export async function POST(request) {
   const body = await request.json();
   await ensureDbReady();
 
-  if (body.action === "join" && body.teamId) {
-    const team = await Team.findByPk(body.teamId);
+  if (body.action === "join") return NextResponse.json({ error: "Ask the team owner to add you." }, { status: 403 });
+  if (body.action === "invite") {
+    const team = await Team.findOne({ where: { id: body.teamId, createdBy: session.id } });
     if (!team) return NextResponse.json({ error: "Team not found" }, { status: 404 });
-
-    await TeamMember.findOrCreate({
-      where: { teamId: team.id, userId: session.id },
-      defaults: { role: "Member" },
-    });
-
-    await ActivityLog.create({
-      userId: session.id,
-      username: session.username,
-      action: "team.joined",
-      target: team.name,
-    });
-
-    await Notification.create({
-      userId: session.id,
-      title: "Joined Team",
-      message: `You joined ${team.name} (${team.track}).`,
-    });
-
+    const member = await User.findOne({ where: { username: String(body.username || "").trim().toLowerCase() } });
+    if (!member) return NextResponse.json({ error: "User not found" }, { status: 404 });
+    await TeamMember.findOrCreate({ where: { teamId: team.id, userId: member.id }, defaults: { role: "Member" } });
     return NextResponse.json({ ok: true });
   }
 

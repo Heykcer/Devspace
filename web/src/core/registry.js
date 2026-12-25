@@ -2,7 +2,8 @@
 
 export const MODULE_REGISTRY = [
   { id: "overview", label: "Overview", href: "/" },
-  { id: "competitions", label: "Competitions", href: "/competitions" },
+  { id: "competitions", label: "Arena", href: "/competitions" },
+  { id: "learn", label: "Learn", href: "/learn" },
   { id: "docs", label: "Docs", href: "/docs" },
   { id: "research", label: "Research", href: "/research" },
   { id: "teams", label: "Teams", href: "/teams" },

@@ -17,7 +17,7 @@ export async function GET(request) {
     limit: 20,
   });
 
-  const bestWpm = sessions.reduce((max, s) => Math.max(max, s.wpm), 0);
+  const bestWpm = (await TypingSession.max("wpm", { where: { userId: session.id } })) || 0;
   return NextResponse.json({ sessions, bestWpm });
 }
 

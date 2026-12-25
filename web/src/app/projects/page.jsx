@@ -1,38 +1,9 @@
-export default function ProjectsPage() {
-  const tracks = [
-    {
-      name: "Client Projects",
-      path: "projects/clients/",
-      desc: "Production deliverables with Core SDLC: discovery, architecture, testing, and deployment.",
-    },
-    {
-      name: "Hackathons",
-      path: "projects/hackathons/",
-      desc: "Rapid MVP prototypes built under 24–48 hour constraints.",
-    },
-    {
-      name: "Personal Projects",
-      path: "projects/personal/",
-      desc: "Experiments, open-source tools, and long-term side projects.",
-    },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <div className="border-b border-zinc-200 pb-4">
-        <h1 className="text-xl font-semibold text-zinc-950">Projects</h1>
-        <p className="text-xs text-zinc-500">Organized by track inside devspace/projects/.</p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {tracks.map((t) => (
-          <div key={t.name} className="rounded-lg border border-zinc-200 bg-white p-4">
-            <h2 className="font-semibold text-zinc-950">{t.name}</h2>
-            <p className="mt-1 font-mono text-xs text-zinc-500">{t.path}</p>
-            <p className="mt-2 text-xs text-zinc-600">{t.desc}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+"use client";
+import {useEffect,useState} from 'react';
+export default function Projects(){const [list,setList]=useState([]),[title,setTitle]=useState(''),[category,setCategory]=useState('Personal'),[active,setActive]=useState(null),[task,setTask]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState(1),[hasNext,setHasNext]=useState(false);
+ async function load(p=page){try{const r=await fetch(`/api/projects?page=${p}`);const d=await r.json();if(!r.ok)throw Error(d.error);setList(d.data);setHasNext(d.pagination.hasNext);setPage(p);setActive(old=>d.data.some(x=>x.id===old)?old:d.data[0]?.id||null);setError('');}catch(e){setError(e.message);}}
+ useEffect(()=>{load(1)},[]);
+ async function save(method,body){setBusy(true);try{const r=await fetch('/api/projects',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);await load(method==='POST'?1:page);setActive(d.data.id);return true;}catch(e){setError(e.message);return false;}finally{setBusy(false);}}
+ const project=list.find(p=>p.id===active);
+ return <div className="space-y-5 projects-page"><h1 className="text-2xl font-semibold">Projects</h1><p className="ds-muted">Personal engineering boards for client work, hackathons and experiments.</p>{error&&<p role="alert" className="text-danger">{error}</p>}<form className="ds-panel flex flex-wrap gap-2" onSubmit={async e=>{e.preventDefault();if(await save('POST',{title,category}))setTitle('')}}><input className="ds-field flex-1" aria-label="Project name" placeholder="Project name" required value={title} onChange={e=>setTitle(e.target.value)}/><select aria-label="Project category" className="ds-field !w-auto" value={category} onChange={e=>setCategory(e.target.value)}>{['Personal','Client','Hackathon'].map(c=><option key={c}>{c}</option>)}</select><button className="ds-button" disabled={busy}>Create project</button></form><div className="flex flex-wrap gap-2">{list.map(p=><button key={p.id} onClick={()=>setActive(p.id)} className={`border rounded-md p-3 text-left ${active===p.id?'border-primary bg-selected':'bg-panel border-line'}`}>{p.title}<span className="block ds-muted">{p.category}</span></button>)}</div><div className="flex gap-3 text-sm"><button disabled={page===1} onClick={()=>load(page-1)}>Previous</button><span>Page {page}</span><button disabled={!hasNext} onClick={()=>load(page+1)}>Next</button></div>{project&&<><h2 className="font-semibold text-xl">{project.title}</h2><form className="flex gap-2" onSubmit={async e=>{e.preventDefault();if(await save('PATCH',{id:active,action:'add',title:task}))setTask('')}}><input className="ds-field" aria-label="Task name" placeholder="New task or milestone" required value={task} onChange={e=>setTask(e.target.value)}/><button className="ds-button whitespace-nowrap" disabled={busy}>Add task</button></form><div className="grid md:grid-cols-3 gap-3">{['Todo','Doing','Done'].map(status=><section key={status} className="ds-panel kanban-column space-y-3"><h3 className="font-semibold flex justify-between">{status}<span className="ds-muted">{(project.tasks||[]).filter(t=>t.status===status).length}</span></h3>{(project.tasks||[]).filter(t=>t.status===status).map(t=><div className="kanban-task border border-line rounded p-3 space-y-2" key={t.id}><p>{t.title}</p><select className="ds-field" aria-label={`Status for ${t.title}`} disabled={busy} value={t.status} onChange={e=>save('PATCH',{id:active,action:'move',taskId:t.id,status:e.target.value})}>{['Todo','Doing','Done'].map(s=><option key={s}>{s}</option>)}</select><button className="text-xs underline" disabled={busy} onClick={()=>{if(confirm('Remove task?'))save('PATCH',{id:active,action:'remove',taskId:t.id})}}>Remove</button></div>)}</section>)}</div></>}</div>;
 }

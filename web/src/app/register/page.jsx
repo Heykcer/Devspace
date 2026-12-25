@@ -8,7 +8,6 @@ export default function RegisterPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [role, setRole] = useState("Competitive Programmer");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,7 +20,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, displayName, role, password }),
+        body: JSON.stringify({ username, displayName, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -38,74 +37,62 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto mt-12 max-w-sm rounded-lg border border-zinc-200 bg-white p-6">
-      <h1 className="text-lg font-semibold text-zinc-950">Create DevSpace Profile</h1>
-      <p className="mt-1 text-xs text-zinc-500">Set up your username for teams, docs, and CP tracking.</p>
+    <div className="auth-panel mx-auto rounded-lg border border-line bg-panel p-6">
+      <p className="ds-eyebrow mb-3">DevSpace account</p><h1 className="text-lg font-semibold text-ink">Create DevSpace Profile</h1>
+      <p className="mt-1 text-xs text-muted">Set up your username for teams, docs, and CP tracking.</p>
 
       {error && (
-        <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <div role="alert" className="mt-4 rounded-md border border-danger bg-danger-soft px-3 py-2 text-xs text-danger">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3">
         <div>
-          <label className="block text-xs font-medium text-zinc-700">Username</label>
+          <label className="block text-xs font-medium text-ink">Username</label>
           <input
             type="text"
+            aria-label="Username" autoComplete="username"
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="alphanumeric, _ or -"
-            className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm focus:border-zinc-900 focus:outline-none"
+            className="mt-1 w-full rounded-md border border-inputline px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-zinc-700">Display Name</label>
+          <label className="block text-xs font-medium text-ink">Display Name</label>
           <input
             type="text"
-            value={displayName}
+            aria-label="Display name" autoComplete="name" value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Your name"
-            className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm focus:border-zinc-900 focus:outline-none"
+            className="mt-1 w-full rounded-md border border-inputline px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-zinc-700">Primary Focus</label>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-zinc-900 focus:outline-none"
-          >
-            <option>Competitive Programmer</option>
-            <option>Full-Stack Developer</option>
-            <option>Researcher</option>
-            <option>Team Lead</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-zinc-700">Password</label>
+          <label className="block text-xs font-medium text-ink">Password</label>
           <input
-            type="password"
+            type="password" aria-label="Password" autoComplete="new-password"
             required
-            minLength={6}
+            minLength={8} maxLength={256}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm focus:border-zinc-900 focus:outline-none"
+            className="mt-1 w-full rounded-md border border-inputline px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-md bg-zinc-900 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50"
+          className="w-full rounded-md bg-primary py-2 text-sm font-medium text-onprimary hover:bg-primary-hover disabled:opacity-50"
         >
           {loading ? "Creating..." : "Create profile"}
         </button>
       </form>
 
-      <p className="mt-4 text-center text-xs text-zinc-500">
+      <p className="mt-4 text-center text-xs text-muted">
         Already registered?{" "}
-        <Link href="/login" className="font-medium text-zinc-900 underline">
+        <Link href="/login" className="font-medium text-ink underline">
           Sign in
         </Link>
       </p>
