@@ -1,0 +1,12 @@
+// Central route & module registry for plug-and-play navigation
+
+export const MODULE_REGISTRY = [
+  { id: "overview", label: "Overview", href: "/" },
+  { id: "competitions", label: "Competitions", href: "/competitions" },
+  { id: "docs", label: "Docs", href: "/docs" },
+  { id: "research", label: "Research", href: "/research" },
+  { id: "teams", label: "Teams", href: "/teams" },
+  { id: "planner", label: "Planner", href: "/planner" },
+  { id: "typing", label: "Typing", href: "/typing" },
+  { id: "projects", label: "Projects", href: "/projects" },
+];

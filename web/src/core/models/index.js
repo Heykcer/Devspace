@@ -1,0 +1,168 @@
+import { DataTypes } from "sequelize";
+import { getSequelize } from "../db.js";
+
+const sequelize = getSequelize();
+
+export const User = sequelize.define(
+  "User",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    username: { type: DataTypes.STRING(40), allowNull: false, unique: true },
+    displayName: { type: DataTypes.STRING(80), allowNull: false },
+    passwordHash: { type: DataTypes.STRING(255), allowNull: false },
+    role: { type: DataTypes.STRING(40), defaultValue: "Member" },
+    score: { type: DataTypes.INTEGER, defaultValue: 0 },
+  },
+  {
+    tableName: "users",
+    indexes: [{ unique: true, fields: ["username"] }, { fields: ["score"] }],
+  }
+);
+
+export const Problem = sequelize.define(
+  "Problem",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    userId: { type: DataTypes.UUID, allowNull: false },
+    title: { type: DataTypes.STRING(160), allowNull: false },
+    platform: { type: DataTypes.STRING(40), allowNull: false, defaultValue: "ICPC" },
+    topic: { type: DataTypes.STRING(60), allowNull: false, defaultValue: "DP" },
+    difficulty: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "Medium" },
+    status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "Todo" },
+    url: { type: DataTypes.STRING(300), defaultValue: "" },
+    notes: { type: DataTypes.TEXT, defaultValue: "" },
+  },
+  {
+    tableName: "problems",
+    indexes: [{ fields: ["userId", "status", "platform", "topic"] }, { fields: ["createdAt"] }],
+  }
+);
+
+export const Doc = sequelize.define(
+  "Doc",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    userId: { type: DataTypes.UUID, allowNull: false },
+    lastEditedBy: { type: DataTypes.STRING(40), allowNull: false },
+    title: { type: DataTypes.STRING(180), allowNull: false },
+    category: { type: DataTypes.STRING(30), allowNull: false, defaultValue: "docs" },
+    tags: { type: DataTypes.STRING(200), defaultValue: "" },
+    content: { type: DataTypes.TEXT, defaultValue: "" },
+  },
+  {
+    tableName: "docs",
+    indexes: [{ fields: ["category", "updatedAt"] }, { fields: ["userId"] }],
+  }
+);
+
+export const Team = sequelize.define(
+  "Team",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    name: { type: DataTypes.STRING(80), allowNull: false, unique: true },
+    track: { type: DataTypes.STRING(40), defaultValue: "ICPC" },
+    createdBy: { type: DataTypes.UUID, allowNull: false },
+  },
+  {
+    tableName: "teams",
+    indexes: [{ unique: true, fields: ["name"] }],
+  }
+);
+
+export const TeamMember = sequelize.define(
+  "TeamMember",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    teamId: { type: DataTypes.UUID, allowNull: false },
+    userId: { type: DataTypes.UUID, allowNull: false },
+    role: { type: DataTypes.STRING(30), defaultValue: "Member" },
+  },
+  {
+    tableName: "team_members",
+    indexes: [{ unique: true, fields: ["teamId", "userId"] }, { fields: ["userId"] }],
+  }
+);
+
+export const Schedule = sequelize.define(
+  "Schedule",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    userId: { type: DataTypes.UUID, allowNull: false },
+    title: { type: DataTypes.STRING(160), allowNull: false },
+    category: { type: DataTypes.STRING(40), defaultValue: "Contest" },
+    scheduledAt: { type: DataTypes.DATE, allowNull: false },
+    notes: { type: DataTypes.TEXT, defaultValue: "" },
+  },
+  {
+    tableName: "schedules",
+    indexes: [{ fields: ["userId", "scheduledAt"] }],
+  }
+);
+
+export const Plan = sequelize.define(
+  "Plan",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    userId: { type: DataTypes.UUID, allowNull: false },
+    title: { type: DataTypes.STRING(160), allowNull: false },
+    status: { type: DataTypes.STRING(20), defaultValue: "Active" },
+    progress: { type: DataTypes.INTEGER, defaultValue: 0 },
+    milestones: { type: DataTypes.JSONB, defaultValue: [] },
+  },
+  {
+    tableName: "plans",
+    indexes: [{ fields: ["userId", "status"] }],
+  }
+);
+
+export const Notification = sequelize.define(
+  "Notification",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    userId: { type: DataTypes.UUID, allowNull: false },
+    title: { type: DataTypes.STRING(160), allowNull: false },
+    message: { type: DataTypes.STRING(300), allowNull: false },
+    isRead: { type: DataTypes.BOOLEAN, defaultValue: false },
+  },
+  {
+    tableName: "notifications",
+    indexes: [{ fields: ["userId", "isRead", "createdAt"] }],
+  }
+);
+
+export const ActivityLog = sequelize.define(
+  "ActivityLog",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    userId: { type: DataTypes.UUID, allowNull: false },
+    username: { type: DataTypes.STRING(40), allowNull: false },
+    action: { type: DataTypes.STRING(60), allowNull: false },
+    target: { type: DataTypes.STRING(180), allowNull: false },
+  },
+  {
+    tableName: "activity_logs",
+    indexes: [{ fields: ["createdAt", "userId"] }],
+  }
+);
+
+export const TypingSession = sequelize.define(
+  "TypingSession",
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    userId: { type: DataTypes.UUID, allowNull: false },
+    mode: { type: DataTypes.STRING(30), allowNull: false },
+    wpm: { type: DataTypes.INTEGER, allowNull: false },
+    accuracy: { type: DataTypes.INTEGER, allowNull: false },
+  },
+  {
+    tableName: "typing_sessions",
+    indexes: [{ fields: ["userId", "createdAt"] }],
+  }
+);
+
+let synced = false;
+export async function ensureDbReady() {
+  if (synced) return;
+  await sequelize.sync();
+  synced = true;
+}
