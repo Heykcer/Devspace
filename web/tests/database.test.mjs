@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cleanDatabase,visibleRows,dateValue,reorder,databaseMarkdown} from '../src/modules/workspace/database.mjs';
+import {cleanBlocks,toMarkdown} from '../src/modules/workspace/rules.mjs';
+const data={properties:[{id:'score',name:'Score',type:'number'},{id:'status',name:'Status',type:'select',options:['Todo','Done']},{id:'date',name:'Date',type:'date'},{id:'link',name:'Link',type:'url'}],rows:[{id:'a',title:'Alpha',values:{score:10,status:'Done',date:'2026-12-25',link:'https://example.com'}},{id:'b',title:'Beta',values:{score:2,status:'Todo'}}]};
+test('typed records normalized and extra values stripped',()=>{const d=structuredClone(data);d.rows[0].values.secret='hidden';const out=cleanDatabase(d);assert.equal(out.rows[0].values.secret,undefined);assert.equal(out.rows[1].values.date,null);});
+test('invalid dates, URL protocols, choice and number rejected',()=>{for(const [key,value] of [['date','2026-02-30'],['link','javascript:alert(1)'],['status','Unknown'],['score','10']]){const d=structuredClone(data);d.rows[0].values[key]=value;assert.throws(()=>cleanDatabase(d));}assert.equal(dateValue('2024-02-29'),true);});
+test('duplicate and unsafe identifiers rejected',()=>{const d=structuredClone(data);d.properties.push(d.properties[0]);assert.throws(()=>cleanDatabase(d));d.properties.pop();d.properties[0].id='__proto__';assert.throws(()=>cleanDatabase(d));});
+test('numeric sorting, text search and exact filter',()=>{const d=cleanDatabase(data);assert.deepEqual(visibleRows(d,'','score').map(r=>r.id),['b','a']);assert.deepEqual(visibleRows(d,'alpha').map(r=>r.id),['a']);assert.deepEqual(visibleRows(d,'','title','asc','status','Todo').map(r=>r.id),['b']);});
+test('database blocks validated and exported without losing rows',()=>{const b=cleanBlocks([{id:'12345678-1234-1234-1234-123456789abc',type:'database',text:'',database:data}]);assert.equal(b[0].database.rows.length,2);assert.match(toMarkdown(b),/Alpha/);assert.match(databaseMarkdown(b[0].database),/Score/);});
+test('drag reorder is immutable and ignores unknown IDs',()=>{const rows=data.rows;assert.deepEqual(reorder(rows,'a','b').map(x=>x.id),['b','a']);assert.equal(rows[0].id,'a');assert.equal(reorder(rows,'z','b'),rows);});

@@ -198,3 +198,25 @@ export const UserProfile = sequelize.define("UserProfile", {
   codeforcesHandle: {type:DataTypes.STRING(40),defaultValue:""},
   leetcodeHandle: {type:DataTypes.STRING(60),defaultValue:""},
 }, {tableName:"user_profiles"});
+
+export const Workspace = sequelize.define('Workspace', {
+  id:{type:DataTypes.UUID,defaultValue:DataTypes.UUIDV4,primaryKey:true},
+  ownerId:{type:DataTypes.UUID,allowNull:false,references:{model:'users',key:'id'}},
+  name:{type:DataTypes.STRING(100),allowNull:false},
+}, {tableName:'workspaces'});
+export const WorkspaceMember = sequelize.define('WorkspaceMember', {
+  workspaceId:{type:DataTypes.UUID,primaryKey:true,references:{model:'workspaces',key:'id'},onDelete:'CASCADE'},
+  userId:{type:DataTypes.UUID,primaryKey:true,references:{model:'users',key:'id'},onDelete:'CASCADE'},
+  role:{type:DataTypes.ENUM('editor','viewer'),allowNull:false},
+  accepted:{type:DataTypes.BOOLEAN,allowNull:false,defaultValue:false},
+}, {tableName:'workspace_members'});
+export const WorkspacePage = sequelize.define('WorkspacePage', {
+  id:{type:DataTypes.UUID,defaultValue:DataTypes.UUIDV4,primaryKey:true},
+  workspaceId:{type:DataTypes.UUID,allowNull:false,references:{model:'workspaces',key:'id'},onDelete:'CASCADE'},
+  parentId:{type:DataTypes.UUID,allowNull:true,references:{model:'workspace_pages',key:'id'}},
+  title:{type:DataTypes.STRING(180),allowNull:false},
+  blocks:{type:DataTypes.JSONB,allowNull:false,defaultValue:[]},
+  version:{type:DataTypes.INTEGER,allowNull:false,defaultValue:1},
+  trashed:{type:DataTypes.BOOLEAN,allowNull:false,defaultValue:false},
+  legacyId:{type:DataTypes.UUID,allowNull:true},
+}, {tableName:'workspace_pages',indexes:[{fields:['workspaceId','parentId']},{unique:true,fields:['workspaceId','legacyId']}]});

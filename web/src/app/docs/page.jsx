@@ -1,5 +1,2 @@
-import { NotionWorkspace } from "@/modules/docs/NotionWorkspace.jsx";
-
-export default function DocsPage() {
-  return <NotionWorkspace category="docs" heading="Project Docs" />;
-}
+import Workspace from '@/modules/workspace/Workspace.jsx';
+export default function DocsPage(){return <Workspace/>;}
