@@ -220,3 +220,52 @@ export const WorkspacePage = sequelize.define('WorkspacePage', {
   trashed:{type:DataTypes.BOOLEAN,allowNull:false,defaultValue:false},
   legacyId:{type:DataTypes.UUID,allowNull:true},
 }, {tableName:'workspace_pages',indexes:[{fields:['workspaceId','parentId']},{unique:true,fields:['workspaceId','legacyId']}]});
+
+// Additive collaboration tables; no changes to existing page or membership columns.
+export const WorkspacePagePolicy = sequelize.define('WorkspacePagePolicy', {
+ pageId:{type:DataTypes.UUID,primaryKey:true,references:{model:'workspace_pages',key:'id'},onDelete:'CASCADE'},
+ editScope:{type:DataTypes.STRING(12),allowNull:false,defaultValue:'editors'},
+ commentScope:{type:DataTypes.STRING(12),allowNull:false,defaultValue:'members'},
+ memberRestrictions:{type:DataTypes.JSONB,allowNull:false,defaultValue:{}},
+}, {tableName:'workspace_page_policies'});
+export const WorkspaceRevision = sequelize.define('WorkspaceRevision', {
+ pageId:{type:DataTypes.UUID,primaryKey:true,references:{model:'workspace_pages',key:'id'},onDelete:'CASCADE'},
+ version:{type:DataTypes.INTEGER,primaryKey:true},
+ authorId:{type:DataTypes.UUID,allowNull:false},
+ title:{type:DataTypes.STRING(180),allowNull:false},
+ blocks:{type:DataTypes.JSONB,allowNull:false},
+ trashed:{type:DataTypes.BOOLEAN,allowNull:false},
+}, {tableName:'workspace_revisions'});
+export const WorkspaceComment = sequelize.define('WorkspaceComment', {
+ id:{type:DataTypes.UUID,defaultValue:DataTypes.UUIDV4,primaryKey:true},
+ pageId:{type:DataTypes.UUID,allowNull:false,references:{model:'workspace_pages',key:'id'},onDelete:'CASCADE'},
+ authorId:{type:DataTypes.UUID,allowNull:false},
+ authorName:{type:DataTypes.STRING(40),allowNull:false},
+ text:{type:DataTypes.TEXT,allowNull:false},
+ resolved:{type:DataTypes.BOOLEAN,allowNull:false,defaultValue:false},
+}, {tableName:'workspace_comments',indexes:[{fields:['pageId','createdAt']}]});
+
+// Additive security and training tables; existing accounts are preserved.
+export const AccountSecurity = sequelize.define('AccountSecurity', {
+ userId:{type:DataTypes.UUID,primaryKey:true,references:{model:'users',key:'id'},onDelete:'CASCADE'},
+ verifiedEmail:{type:DataTypes.STRING(254),allowNull:true},
+}, {tableName:'account_security'});
+export const AccountToken = sequelize.define('AccountToken', {
+ userId:{type:DataTypes.UUID,primaryKey:true,references:{model:'users',key:'id'},onDelete:'CASCADE'},
+ purpose:{type:DataTypes.STRING(12),primaryKey:true},
+ digest:{type:DataTypes.STRING(64),allowNull:false,unique:true},
+ email:{type:DataTypes.STRING(254),allowNull:false},
+ expiresAt:{type:DataTypes.DATE,allowNull:false},
+}, {tableName:'account_tokens'});
+export const TrainingContest = sequelize.define('TrainingContest', {
+ id:{type:DataTypes.UUID,defaultValue:DataTypes.UUIDV4,primaryKey:true},
+ userId:{type:DataTypes.UUID,allowNull:false,references:{model:'users',key:'id'},onDelete:'CASCADE'},
+ teamId:{type:DataTypes.UUID,allowNull:true,references:{model:'teams',key:'id'},onDelete:'CASCADE'},
+ title:{type:DataTypes.STRING(160),allowNull:false},
+ duration:{type:DataTypes.INTEGER,allowNull:false},
+ startedAt:{type:DataTypes.DATE,allowNull:false},
+ finishedAt:{type:DataTypes.DATE,allowNull:true},
+ problemIds:{type:DataTypes.JSONB,allowNull:false},
+ attempts:{type:DataTypes.JSONB,allowNull:false,defaultValue:{}},
+ retrospective:{type:DataTypes.TEXT,allowNull:false,defaultValue:''},
+}, {tableName:'training_contests',indexes:[{fields:['userId','createdAt']},{fields:['teamId','createdAt']}]});

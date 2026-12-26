@@ -1,3 +1,5 @@
+import {requestOriginAllowed} from '@/core/request-origin.mjs';
+import {fn,col} from 'sequelize';
 import { rosterTransaction, teamProfiles } from "@/core/profile.js";
 import { rosterIssue } from "@/core/profile-rules.mjs";
 import { NextResponse } from "next/server";
@@ -18,7 +20,9 @@ export async function GET(request) {
   const teams = await Team.findAll({ where: { id: ids } });
   const memberships = await TeamMember.findAll({ where: { teamId: ids } });
   const users = await User.findAll({ where: { id: [...new Set([session.id, ...memberships.map(m => m.userId)])] }, attributes: ["id", "username", "displayName", "role", "score"] });
-  for (const u of users) u.score = await Problem.count({ where: { userId: u.id, status: ["Solved", "Upsolved"] } });
+  const scores=await Problem.findAll({where:{userId:users.map(u=>u.id),status:["Solved","Upsolved"]},attributes:["userId",[fn("COUNT",col("id")),"solvedCount"]],group:["userId"],raw:true});
+  const scoreMap=new Map(scores.map(s=>[s.userId,Number(s.solvedCount)]));
+  for(const u of users)u.score=scoreMap.get(u.id)||0;
   users.sort((a,b) => b.score-a.score);
 
   const userMap = new Map(users.map((u) => [u.id, u]));
@@ -42,6 +46,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+ if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
   const rl = checkRateLimit(request, { keyPrefix: "teams:post", limit: 40 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 

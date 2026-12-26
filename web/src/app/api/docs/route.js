@@ -1,3 +1,4 @@
+import {requestOriginAllowed} from '@/core/request-origin.mjs';
 import { NextResponse } from "next/server";
 import { Op } from "sequelize";
 import { ensureDbReady, Doc, ActivityLog, User } from "@/core/models/index.js";
@@ -34,6 +35,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+ if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
   const rl = checkRateLimit(request, { keyPrefix: "docs:post", limit: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
@@ -64,6 +66,7 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+ if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
   const rl = checkRateLimit(request, { keyPrefix: "docs:put", limit: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
@@ -94,6 +97,7 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+ if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
   const rl = checkRateLimit(request, { keyPrefix: "docs:del", limit: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 

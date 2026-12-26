@@ -1,3 +1,5 @@
+import {requestOriginAllowed} from '@/core/request-origin.mjs';
+import {credentialVersion} from '@/core/security-rules.mjs';
 import { publicAccount } from "@/core/profile.js";
 import { NextResponse } from "next/server";
 import { ensureDbReady, User, UserProfile } from "@/core/models/index.js";
@@ -5,6 +7,7 @@ import { verifyPassword, signSessionToken, sessionCookieOptions } from "@/core/a
 import { checkRateLimit, rateLimitResponse } from "@/core/rate-limit.js";
 
 export async function POST(request) {
+ if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
   const rl = checkRateLimit(request, { keyPrefix: "auth:login", limit: 15, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
@@ -24,7 +27,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });
     }
 
-    const token = signSessionToken({ id: user.id, username: user.username, displayName: user.displayName });
+    const token = signSessionToken({ id: user.id, username: user.username, displayName: user.displayName, cv:credentialVersion(user.passwordHash) });
     const res = NextResponse.json({
       user: publicAccount(user, profileByEmail || await UserProfile.findByPk(user.id)),
     });

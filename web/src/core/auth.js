@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { credentialVersion } from "./security-rules.mjs";
 
 const COOKIE_NAME = "devspace_session";
 const SESSION_TTL_SEC = 60 * 60 * 24 * 7; // 7 days
@@ -56,7 +57,13 @@ export function verifySessionToken(token) {
 export async function getSessionUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
-  return verifySessionToken(token);
+  const session=verifySessionToken(token);
+  if(!session?.id || !session.cv)return null;
+  const {User,ensureDbReady}=await import('./models/index.js');
+  await ensureDbReady();
+  const user=await User.findByPk(session.id,{attributes:['id','username','displayName','passwordHash']});
+  if(!user || credentialVersion(user.passwordHash)!==session.cv)return null;
+  return {id:user.id,username:user.username,displayName:user.displayName,cv:session.cv};
 }
 
 export function sessionCookieOptions(token) {

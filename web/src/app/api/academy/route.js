@@ -1,3 +1,4 @@
+import {requestOriginAllowed} from '@/core/request-origin.mjs';
 import {NextResponse} from 'next/server';
 import {AcademyProgress,ensureDbReady} from '@/core/models/index.js';
 import {getSessionUser} from '@/core/auth.js';
@@ -10,6 +11,7 @@ export async function GET(request){
  await ensureDbReady(); return NextResponse.json(await AcademyProgress.findAll({where:{userId:user.id},raw:true}));
 }
 export async function PUT(request){
+ if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
  const rl=checkRateLimit(request,{keyPrefix:'academy-write',limit:60}); if(!rl.allowed)return rateLimitResponse(rl.retryAfterSec);
  const user=await getSessionUser(); if(!user)return NextResponse.json({error:'Sign in to save progress.'},{status:401});
  let data;try{data=await request.json()}catch{return NextResponse.json({error:'Invalid JSON'},{status:400})}

@@ -1,3 +1,4 @@
+import {requestOriginAllowed} from '@/core/request-origin.mjs';
 import { NextResponse } from "next/server";
 import { ensureDbReady, Schedule, Plan, Notification, ActivityLog } from "@/core/models/index.js";
 import { getSessionUser } from "@/core/auth.js";
@@ -20,6 +21,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+ if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
   const rl = checkRateLimit(request, { keyPrefix: "planner:post", limit: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
@@ -87,6 +89,7 @@ export async function POST(request) {
 }
 
 export async function PATCH(request) {
+ if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
   const rl = checkRateLimit(request, { keyPrefix: "planner:patch", limit: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
