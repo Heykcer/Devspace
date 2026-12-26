@@ -1,6 +1,6 @@
 // Derived values never execute user-supplied JavaScript.
-export const formulaOps=['add','subtract','multiply','divide'];
-export const rollupOps=['count','sum','average','min','max'];
+export const formulaOps=['add','subtract','multiply','divide','modulo','power','min','max','percent'];
+export const rollupOps=['count','sum','average','min','max','median','range'];
 export function relationTarget(db, relation, blocks){
  return blocks.find(b=>b.type==='database'&&b.id===relation.target&&(relation.targetPage?b.pageId===relation.targetPage:(b.pageId||null)===(db.pageId||null)));
 }
@@ -12,7 +12,7 @@ export function derivedValue(db,row,p,blocks=[],seen=new Set(),budget={remaining
  if(p.type==='formula'){
   const a=get(row,p.left),b=get(row,p.right);
   if(!Number.isFinite(a)||!Number.isFinite(b))return null;
-  const n=p.operation==='add'?a+b:p.operation==='subtract'?a-b:p.operation==='multiply'?a*b:p.operation==='divide'&&b!==0?a/b:NaN;
+  const n=p.operation==='add'?a+b:p.operation==='subtract'?a-b:p.operation==='multiply'?a*b:p.operation==='divide'&&b!==0?a/b:p.operation==='modulo'&&b!==0?a%b:p.operation==='power'?Math.pow(a,b):p.operation==='min'?Math.min(a,b):p.operation==='max'?Math.max(a,b):p.operation==='percent'&&b!==0?a/b*100:NaN;
   return Number.isFinite(n)?n:null;
  }
  if(p.type==='rollup'){
@@ -26,6 +26,8 @@ export function derivedValue(db,row,p,blocks=[],seen=new Set(),budget={remaining
   const nums=rows.map(r=>get(r,p.field,target)).filter(Number.isFinite);
   if(!nums.length||budget.remaining<0)return null;
   if(p.operation==='sum'||p.operation==='average'){const sum=nums.reduce((a,b)=>a+b,0),n=p.operation==='sum'?sum:sum/nums.length;return Number.isFinite(n)?n:null;}
+  if(p.operation==='median'){nums.sort((a,b)=>a-b);const i=Math.floor(nums.length/2);return nums.length%2?nums[i]:nums[i-1]/2+nums[i]/2;}
+  if(p.operation==='range'){const n=Math.max(...nums)-Math.min(...nums);return Number.isFinite(n)?n:null;}
   return p.operation==='min'?Math.min(...nums):p.operation==='max'?Math.max(...nums):null;
  }
  return Object.hasOwn(row.values,p.id)?row.values[p.id]:null;

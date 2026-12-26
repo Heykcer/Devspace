@@ -63,3 +63,12 @@ Use the newest supported security-patched release if a later advisory applies. T
 - Full Mermaid preview: optionally run `npm install --save-exact mermaid@13` after checking current advisories and package provenance, then `npm run mermaid:install-local`. It copies the official single-file browser bundle into `public/vendor` (deploy that generated directory). The preview uses a sandboxed frame with strict rendering and displays SVG as an image. No external CDN is used. Without the bundle, basic flowcharts still work; the full renderer explicitly reports that installation is required. See https://mermaid.js.org/config/usage.html.
 
 **Not verified in this environment:** Next.js build, live PostgreSQL, multi-user/browser/mobile behavior, actual mail or Judge0 calls, and optional Mermaid rendering. Do not publicly deploy until these pass. No CRDT engine, complete offline-first data synchronization, full WYSIWYG editor, official hidden-test judge, or independently verified enrollment is claimed.
+
+### Patch 6 — additional feature work
+
+- Code Lab: sequential user-authored suites (1–5 cases). Judge0 remains required. Cancel stops future requests, not submitted jobs. Existing rate limits apply, so a suite can stop early on a 429 or timeout. It is not an official hidden-test judge.
+- Workspace: additional numeric formula operations and median/range rollups; new research review, security release review and engineering test plan templates.
+- Offline recovery: add, remove and reorder local draft blocks. This is not a full offline-first app; database record editing and authenticated offline navigation are not supported.
+- Academy: import a user-downloaded JSON metadata file from https://github.com/neetcode-gh/leetcode/blob/main/.problemSiteData.json into a personal collection. Requires exactly 150 distinct flagged links; input authenticity is not established. No official list is bundled, and Striver continues to use the link importer.
+- Package files are intentionally untouched by this patch so local dependency upgrades are preserved. The source archive inherited Next.js 15.3.2; use your already upgraded local checkout and do not deploy the old archive dependencies. No new schema migration is required for these changes.
+- CRDT collaboration, full WYSIWYG, verified enrollment, complete PDF tooling, complete offline-first workspace and production runtime certification remain outstanding.

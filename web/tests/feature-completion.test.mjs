@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseSuite,suiteSummary} from '../src/modules/academy/test-suite.mjs';
+import {cleanDatabase} from '../src/modules/workspace/database.mjs';
+import {derivedValue} from '../src/modules/workspace/knowledge.mjs';
+test('suite accepts empty input and preserves exact whitespace',()=>{assert.deepEqual(parseSuite('[{"input":"","expected":"5\\n"}]'),[{input:'',expected:'5\n'}]);});
+test('suite bounds count, types and UTF-8 bytes',()=>{for(const x of ['[]','{}','[null]','[{"input":1,"expected":""}]',JSON.stringify(Array(6).fill({input:'',expected:''})),JSON.stringify([{input:'é'.repeat(8001),expected:''}])])assert.throws(()=>parseSuite(x));});
+test('only completed accepted runs count as passed',()=>{assert.deepEqual(suiteSummary([{statusId:3},{statusId:4}],3),{passed:1,total:3,finished:2,allPassed:false});assert.equal(suiteSummary([{statusId:3}],1).allPassed,true);});
+function formula(operation,a,b){const db={id:'db',database:cleanDatabase({properties:[{id:'a',type:'number',name:'A'},{id:'b',type:'number',name:'B'},{id:'f',type:'formula',name:'F',left:'a',right:'b',operation}],rows:[{id:'r',title:'R',values:{a,b}}]})};return derivedValue(db,db.database.rows[0],db.database.properties[2]);}
+test('extended arithmetic handles invalid values without execution',()=>{for(const [op,n] of [['modulo',1],['power',25],['min',2],['max',5],['percent',250]])assert.equal(formula(op,5,2),n);assert.equal(formula('modulo',5,0),null);assert.equal(formula('power',1e100,100),null);assert.equal(formula('percent',5,0),null);});
+test('median and range calculate through relation',()=>{const target={id:'t',type:'database',database:cleanDatabase({properties:[{id:'n',name:'N',type:'number'}],rows:[1,5,9,100].map((n,i)=>({id:String(i),title:String(i),values:{n}}))})};const db={id:'d',database:cleanDatabase({properties:[{id:'r',name:'R',type:'relation',target:'t'},{id:'m',name:'Median',type:'rollup',relation:'r',field:'n',operation:'median'},{id:'g',name:'Range',type:'rollup',relation:'r',field:'n',operation:'range'}],rows:[{id:'x',title:'X',values:{r:['0','1','2','3']}}]})};assert.equal(derivedValue(db,db.database.rows[0],db.database.properties[1],[target]),7);assert.equal(derivedValue(db,db.database.rows[0],db.database.properties[2],[target]),99);});
+
+import {neetcodeLinks} from '../src/modules/academy/neetcode-import.mjs';
+test('metadata importer extracts exactly 150 distinct flagged links',()=>{const entries=Array.from({length:150},(_,i)=>({neetcode150:true,link:'sample-'+i+'/'}));assert.equal(neetcodeLinks(JSON.stringify([...entries,{neetcode150:false,link:'ignore/'}])).split('\n').length,150);assert.throws(()=>neetcodeLinks(JSON.stringify(entries.slice(1))));assert.throws(()=>neetcodeLinks(JSON.stringify([...entries,{neetcode150:true,link:'https://evil.test/'}])));});
