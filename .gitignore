@@ -36,3 +36,6 @@ build/
 
 # Locally installed optional Mermaid bundle
 web/public/vendor/
+
+# Local manifest backups
+web/package.json.backup

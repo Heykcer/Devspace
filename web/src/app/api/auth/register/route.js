@@ -26,7 +26,7 @@ export async function POST(request) {
       const user=await User.create({username,displayName,passwordHash,role:'Member'},{transaction});
       const profile=await UserProfile.create({userId:user.id,...details},{transaction});
       await ActivityLog.create({userId:user.id,username,action:'account.created',target:displayName},{transaction});
-      await Notification.create({userId:user.id,title:'Welcome to DevSpace',message:'Your profile is ready. Start learning or form a team.'},{transaction});
+      await Notification.create({userId:user.id,title:'Welcome to CodeKaisen',message:'Your profile is ready. Start learning or form a team.'},{transaction});
       return {user,profile};
     });
     const {user,profile}=result;

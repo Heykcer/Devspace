@@ -1,7 +1,7 @@
-# AGENTS.md — `devspace` Engineering & Agent Guidelines
+# AGENTS.md — `CodeKaisen` Engineering & Agent Guidelines
 
 ## Workspace Overview
-`devspace` is a personal and team workspace for competitive programming (ICPC, IICPC), hackathons, client/personal projects, documentation, and research.
+`CodeKaisen` is a personal and team workspace for competitive programming (ICPC, IICPC), hackathons, client/personal projects, documentation, and research.
 
 - `competitions/` — ICPC/IICPC solutions, C++/Python templates, and `scripts/run_tests.py`.
 - `projects/` — `clients/`, `hackathons/`, `personal/`, and `templates/`.

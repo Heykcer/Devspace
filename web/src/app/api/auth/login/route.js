@@ -1,5 +1,5 @@
 import {requestOriginAllowed} from '@/core/request-origin.mjs';
-import {credentialVersion} from '@/core/security-rules.mjs';
+import {credentialVersion,DUMMY_PASSWORD_HASH} from '@/core/security-rules.mjs';
 import { publicAccount } from "@/core/profile.js";
 import { NextResponse } from "next/server";
 import { ensureDbReady, User, UserProfile } from "@/core/models/index.js";
@@ -13,8 +13,9 @@ export async function POST(request) {
 
   try {
     const body = await request.json();
-    const username = String(body.identifier || body.username || "").trim().toLowerCase();
-    const password = String(body.password || "");
+    const identifier = body?.identifier ?? body?.username;
+    const username = typeof identifier === "string" ? identifier.trim().toLowerCase() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
 
     if (!username || username.length > 254 || !password || password.length > 256) {
       return NextResponse.json({ error: "Email or username and password are required." }, { status: 400 });
@@ -23,7 +24,8 @@ export async function POST(request) {
     await ensureDbReady();
     const profileByEmail = username.includes("@") ? await UserProfile.findOne({where:{email:username}}) : null;
     const user = username.includes("@") ? (profileByEmail ? await User.findByPk(profileByEmail.userId) : null) : await User.findOne({ where: { username } });
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    const matches = verifyPassword(password, user?.passwordHash || DUMMY_PASSWORD_HASH);
+    if (!user || !matches) {
       return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });
     }
 

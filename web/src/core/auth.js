@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { credentialVersion } from "./security-rules.mjs";
+import { credentialVersion, sessionTokenParts } from "./security-rules.mjs";
 
 const COOKIE_NAME = "devspace_session";
 const SESSION_TTL_SEC = 60 * 60 * 24 * 7; // 7 days
@@ -37,8 +37,9 @@ export function signSessionToken(payload) {
 }
 
 export function verifySessionToken(token) {
-  if (!token || !token.includes(".")) return null;
-  const [encoded, sig] = token.split(".");
+  const parts = sessionTokenParts(token);
+  if (!parts) return null;
+  const [encoded, sig] = parts;
   const expectedSig = crypto.createHmac("sha256", getSecret()).update(encoded).digest("base64url");
   const sigBuf = Buffer.from(sig);
   const expectedBuf = Buffer.from(expectedSig);
@@ -47,7 +48,7 @@ export function verifySessionToken(token) {
   }
   try {
     const data = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
-    if (!data.exp || data.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!Number.isSafeInteger(data?.exp) || data.exp <= Math.floor(Date.now() / 1000)) return null;
     return data;
   } catch {
     return null;

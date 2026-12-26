@@ -37,7 +37,7 @@ export default function LoginPage() {
 
   return (
     <div className="auth-panel mx-auto rounded-lg border border-line bg-panel p-6">
-      <p className="ds-eyebrow mb-3">DevSpace account</p><h1 className="text-lg font-semibold text-ink">Sign in to DevSpace</h1>
+      <p className="ds-eyebrow mb-3">CodeKaisen account</p><h1 className="text-lg font-semibold text-ink">Sign in to CodeKaisen</h1>
       <p className="mt-1 text-xs text-muted">Use your email or username and password.</p>
 
       {error && (

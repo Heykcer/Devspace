@@ -2,8 +2,8 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar.jsx";
 
 export const metadata = {
-  title: "DevSpace — Team & Competition Workspace",
-  description: "Personal and team workspace for ICPC, IICPC, hackathons, projects, docs, and research.",
+  title: "CodeKaisen — Unified Developer Workspace",
+  description: "Learn, compete, build and collaborate in one developer workspace.",
 };
 
 export default function RootLayout({ children }) {

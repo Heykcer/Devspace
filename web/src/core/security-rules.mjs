@@ -6,3 +6,10 @@ export const validPassword = password => typeof password==='string' && password.
 export const credentialVersion = hash => tokenDigest(hash);
 export function tokenUsable(row,email,now=Date.now()) {return !!row && row.email===email && new Date(row.expiresAt).getTime()>now;}
 export function trustedOrigin(origin,expected){try{return !!origin && new URL(origin).origin===new URL(expected).origin;}catch{return false;}}
+
+// Reject ambiguous or oversized cookie tokens before decoding/signature checks.
+export function sessionTokenParts(token){
+ if(typeof token!=='string'||token.length>4096||! /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(token))return null;
+ return token.split('.');
+}
+export const DUMMY_PASSWORD_HASH='00000000000000000000000000000000:'+ '0'.repeat(128);
