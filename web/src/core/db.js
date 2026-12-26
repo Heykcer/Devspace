@@ -1,4 +1,5 @@
 import { Sequelize } from "sequelize";
+import {databasePool} from "./runtime-rules.mjs";
 
 const globalForDb = globalThis;
 
@@ -11,12 +12,7 @@ export function getSequelize() {
     globalForDb.__devspaceSequelize = new Sequelize(databaseUrl, {
       dialect: "postgres",
       logging: false,
-      pool: {
-        max: 20,
-        min: 2,
-        acquire: 30000,
-        idle: 10000,
-      },
+      pool: databasePool(process.env),
     });
   }
   return globalForDb.__devspaceSequelize;

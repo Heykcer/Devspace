@@ -1,12 +1,13 @@
 import {createHash} from 'node:crypto';
-import {createLimiter,clientRateKey} from './rate-limit-rules.mjs';
+import {createLimiter} from './rate-limit-rules.mjs';
+import {rateBucket} from './runtime-rules.mjs';
 import {getSequelize} from './db.js';
 import {ensureDbReady} from './models/index.js';
 const take=createLimiter();
 // The first request opens a window. PostgreSQL serializes concurrent increments per key.
 export async function checkRateLimit(request, options={}) {
- const {keyPrefix='api',limit=120,windowMs=60000}=options;
- const key=`${keyPrefix}:${clientRateKey(request.headers,process.env.RATE_LIMIT_IP_HEADER)}`;
+ const {keyPrefix='api',limit=120,windowMs=60000,accountId}=options;
+ const key=rateBucket(keyPrefix,request.headers,process.env.RATE_LIMIT_IP_HEADER,accountId);
  if(process.env.RATE_LIMIT_BACKEND!=='postgres' && process.env.NODE_ENV!=='production')return take(key,{limit,windowMs});
  try{
   await ensureDbReady();
