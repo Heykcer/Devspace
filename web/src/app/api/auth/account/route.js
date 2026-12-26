@@ -1,3 +1,4 @@
+import {institutionEmailVerified} from '@/core/profile-rules.mjs';
 import {requestOriginAllowed} from '@/core/request-origin.mjs';
 import {NextResponse} from 'next/server';
 import {getSessionUser,hashPassword,clearSessionCookieOptions} from '@/core/auth.js';
@@ -7,10 +8,10 @@ import {checkRateLimit,rateLimitResponse} from '@/core/rate-limit.js';
 import {newAccountToken,tokenDigest,validAccountToken,validPassword,tokenUsable,credentialVersion} from '@/core/security-rules.mjs';
 import {mailConfigured,deliverAccountLink} from '@/core/mail.js';
 const json=(data,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'no-store'}});
-export async function GET(){const session=await getSessionUser();if(!session)return json({error:'Sign in required.'},401);const [profile,security]=await Promise.all([UserProfile.findByPk(session.id),AccountSecurity.findByPk(session.id)]);return json({email:profile?.email||null,verified:!!profile&&security?.verifiedEmail===profile.email,mailConfigured:mailConfigured()});}
+export async function GET(){const session=await getSessionUser();if(!session)return json({error:'Sign in required.'},401);const [profile,security]=await Promise.all([UserProfile.findByPk(session.id),AccountSecurity.findByPk(session.id)]);return json({email:profile?.email||null,verified:!!profile&&security?.verifiedEmail===profile.email,institutionEmailVerified:institutionEmailVerified(profile,security),mailConfigured:mailConfigured()});}
 export async function POST(request){
  if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
- const rate=checkRateLimit(request,{keyPrefix:'account-security',limit:10,windowMs:60000});if(!rate.allowed)return rateLimitResponse(rate.retryAfterSec);
+ const rate=await checkRateLimit(request,{keyPrefix:'account-security',limit:10,windowMs:60000});if(!rate.allowed)return rateLimitResponse(rate.retryAfterSec);
  let body;try{body=await request.json()}catch{return json({error:'Invalid JSON'},400)}
  const {action,token,password}=body||{};
  try{

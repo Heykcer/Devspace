@@ -8,7 +8,7 @@ import { getSessionUser } from "@/core/auth.js";
 import { checkRateLimit, rateLimitResponse } from "@/core/rate-limit.js";
 
 export async function GET(request) {
-  const rl = checkRateLimit(request, { keyPrefix: "teams:get", limit: 120 });
+  const rl = await checkRateLimit(request, { keyPrefix: "teams:get", limit: 120 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const session = await getSessionUser();
@@ -47,7 +47,7 @@ export async function GET(request) {
 
 export async function POST(request) {
  if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
-  const rl = checkRateLimit(request, { keyPrefix: "teams:post", limit: 40 });
+  const rl = await checkRateLimit(request, { keyPrefix: "teams:post", limit: 40 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const session = await getSessionUser();

@@ -4,7 +4,7 @@ import { getSessionUser } from "@/core/auth.js";
 import { checkRateLimit, rateLimitResponse } from "@/core/rate-limit.js";
 import { Op, fn, col } from "sequelize";
 export async function GET(request) {
-  const rl = checkRateLimit(request, { keyPrefix: "overview", limit: 60 });
+  const rl = await checkRateLimit(request, { keyPrefix: "overview", limit: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
   const session = await getSessionUser();
   if (!session) return NextResponse.json({error:"Sign in to view your workspace"}, {status:401});

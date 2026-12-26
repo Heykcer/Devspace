@@ -25,3 +25,9 @@ export function rosterIssue(profiles) {
   if (new Set(keys).size!==1) return 'ICPC contestants must report the same institution, official website domain and country.';
   return '';
 }
+
+export function institutionEmailVerified(profile,security){
+ if(!institutionKey(profile)||!profile.email||security?.verifiedEmail!==profile.email)return false;
+ const domain=profile.email.split('@').at(-1).toLowerCase(),college=profile.institutionDomain.toLowerCase();
+ return domain===college||domain.endsWith('.'+college);
+}

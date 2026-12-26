@@ -13,7 +13,7 @@ export async function GET(){
 }
 export async function PATCH(request){
  if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
-  const rl=checkRateLimit(request,{keyPrefix:'profile:edit',limit:15});if(!rl.allowed)return rateLimitResponse(rl.retryAfterSec);
+  const rl=await checkRateLimit(request,{keyPrefix:'profile:edit',limit:15});if(!rl.allowed)return rateLimitResponse(rl.retryAfterSec);
   const session=await getSessionUser();if(!session)return NextResponse.json({error:'Sign in required.'},{status:401});
   let body,p;try{body=await request.json();p=validateProfile(body);}catch(e){return NextResponse.json({error:e.message},{status:400});}
   try{

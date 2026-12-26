@@ -1,8 +1,11 @@
 // Derived values never execute user-supplied JavaScript.
 export const formulaOps=['add','subtract','multiply','divide'];
 export const rollupOps=['count','sum','average','min','max'];
+export function relationTarget(db, relation, blocks){
+ return blocks.find(b=>b.type==='database'&&b.id===relation.target&&(relation.targetPage?b.pageId===relation.targetPage:(b.pageId||null)===(db.pageId||null)));
+}
 export function derivedValue(db,row,p,blocks=[],seen=new Set(),budget={remaining:256}){
- const key=`${db.id}:${row.id}:${p.id}`;
+ const key=`${db.pageId||'local'}:${db.id}:${row.id}:${p.id}`;
  if(--budget.remaining<0||seen.has(key)||seen.size>=20)return null;
  const next=new Set(seen).add(key),data=db.database;
  const get=(r,k,d=db)=>{const field=d.database.properties.find(x=>x.id===k);return field?derivedValue(d,r,field,blocks,next,budget):null;};
@@ -15,7 +18,7 @@ export function derivedValue(db,row,p,blocks=[],seen=new Set(),budget={remaining
  if(p.type==='rollup'){
   const relation=data.properties.find(x=>x.id===p.relation&&x.type==='relation');
   if(!relation)return null;
-  const target=blocks.find(x=>x.id===relation.target&&x.type==='database');
+  const target=relationTarget(db,relation,blocks);
   if(!target)return null;
   const ids=row.values[relation.id];if(!Array.isArray(ids))return null;
   const rows=target.database.rows.filter(r=>ids.includes(r.id));
@@ -27,7 +30,7 @@ export function derivedValue(db,row,p,blocks=[],seen=new Set(),budget={remaining
  }
  return Object.hasOwn(row.values,p.id)?row.values[p.id]:null;
 }
-export function pageRefs(blocks){const out=new Set();for(const b of blocks||[]){if(b.type==='pageLink')out.add(b.text.toLowerCase());for(const m of (b.text||'').matchAll(/\[\[page:([0-9a-f-]{36})\]\]/gi))out.add(m[1].toLowerCase());}return out;}
+export function pageRefs(blocks){const out=new Set();for(const b of blocks||[]){if(b.type==='pageLink')out.add(b.text.toLowerCase());for(const property of b.database?.properties||[])if(property.type==='relation'&&property.targetPage)out.add(property.targetPage.toLowerCase());for(const m of (b.text||'').matchAll(/\[\[page:([0-9a-f-]{36})\]\]/gi))out.add(m[1].toLowerCase());}return out;}
 export function searchPages(pages,query='',backlink=''){
  const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);const results=[];
  for(const p of pages){if(p.trashed)continue;const parts=[p.title,...(p.blocks||[]).flatMap(b=>[b.text,...(b.database?.properties||[]).map(x=>x.name),...(b.database?.rows||[]).map(r=>[r.title,...Object.values(r.values)].join(' '))])];const hay=parts.join(' ').toLowerCase();if(!terms.every(t=>hay.includes(t))||backlink&&!pageRefs(p.blocks).has(backlink.toLowerCase()))continue;const hit=parts.find(s=>terms.some(t=>String(s).toLowerCase().includes(t)))||p.title;results.push({id:p.id,title:p.title,snippet:String(hit).slice(0,240)});}

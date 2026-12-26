@@ -6,7 +6,7 @@ import { checkRateLimit, rateLimitResponse } from "@/core/rate-limit.js";
 import { getPaginationParams, paginatedResponse } from "@/core/pagination.js";
 
 export async function GET(request) {
-  const rl = checkRateLimit(request, { keyPrefix: "notif:get", limit: 120 });
+  const rl = await checkRateLimit(request, { keyPrefix: "notif:get", limit: 120 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const session = await getSessionUser();
@@ -29,7 +29,7 @@ export async function GET(request) {
 
 export async function PATCH(request) {
  if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
-  const rl = checkRateLimit(request, { keyPrefix: "notif:patch", limit: 60 });
+  const rl = await checkRateLimit(request, { keyPrefix: "notif:patch", limit: 60 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const session = await getSessionUser();

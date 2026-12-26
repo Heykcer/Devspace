@@ -33,3 +33,6 @@ build/
 .env
 .env.local
 .env.*.local
+
+# Locally installed optional Mermaid bundle
+web/public/vendor/

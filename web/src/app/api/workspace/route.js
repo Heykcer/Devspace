@@ -20,7 +20,7 @@ async function access(id,userId,transaction){
  return m?{w,role:m.role}:null;
 }
 async function run(request,write){
- const rate=checkRateLimit(request,{keyPrefix:'workspace',limit:150});if(!rate.allowed)return rateLimitResponse(rate.retryAfterSec);
+ const rate=await checkRateLimit(request,{keyPrefix:'workspace',limit:150});if(!rate.allowed)return rateLimitResponse(rate.retryAfterSec);
  const u=await getSessionUser();if(!u)return fail('Sign in to access your workspace',401);
  await ensureDbReady();
  if(!write){
@@ -28,6 +28,12 @@ async function run(request,write){
   if(!id){const memberships=await M.findAll({where:{userId:u.id}});const owned=await W.findAll({where:{ownerId:u.id}});const shared=await W.findAll({where:{id:{[Op.in]:memberships.map(m=>m.workspaceId)}}});return json({workspaces:[...owned.map(w=>({...w.toJSON(),role:'owner'})),...shared.map(w=>({...w.toJSON(),role:memberships.find(m=>m.workspaceId===w.id).role, pending:!memberships.find(m=>m.workspaceId===w.id).accepted}))]});}
   const a=await access(id,u.id);if(!a)return fail('Workspace not found',404);
   const params=new URL(request.url).searchParams;
+  if(params.has('databasePage')){
+   const pageId=params.get('databasePage');if(!uuid(pageId))return fail('Invalid page');
+   const page=await P.findOne({where:{id:pageId,workspaceId:id,trashed:false},attributes:['id','blocks']});
+   if(!page)return fail('Page not found',404);
+   return json({userId:u.id,pageId,blocks:page.blocks.filter(b=>b.type==='database')});
+  }
   if(params.has('knowledge')){
    const query=(params.get('q')||'').trim().slice(0,200),backlink=params.get('backlink')||'';
    if(backlink&&!uuid(backlink))return fail('Invalid backlink');
@@ -110,7 +116,7 @@ async function run(request,write){
   async function snapshot(){await Revision.create({pageId:p.id,version:p.version,authorId:u.id,title:p.title,blocks:p.blocks,trashed:p.trashed},{transaction:t});await Revision.destroy({where:{pageId:p.id,version:{[Op.lte]:p.version-100}},transaction:t});}
   if(b.action==='save'||b.action==='restoreRevision'){
    let source=b;if(b.action==='restoreRevision'){if(!Number.isSafeInteger(b.revision)||b.revision<1||b.revision>=p.version)return fail('Invalid revision');source=await Revision.findOne({where:{pageId:p.id,version:b.revision},transaction:t});if(!source)return fail('Revision not found',404);}
-   let blocks;try{blocks=cleanBlocks(source.blocks);}catch(e){return fail(e.message);}const linked=[...new Set(blocks.filter(x=>x.type==='pageLink'&&x.text).map(x=>x.text.toLowerCase()))];if(linked.length&&await P.count({where:{workspaceId:a.w.id,id:{[Op.in]:linked}},transaction:t})!==linked.length)return fail('Linked pages must belong to this workspace');
+   let blocks;try{blocks=cleanBlocks(source.blocks);}catch(e){return fail(e.message);}const linked=[...new Set([...blocks.filter(x=>x.type==='pageLink'&&x.text).map(x=>x.text.toLowerCase()),...blocks.flatMap(x=>(x.database?.properties||[]).filter(p=>p.type==='relation'&&p.targetPage).map(p=>p.targetPage.toLowerCase()))])];if(linked.length&&await P.count({where:{workspaceId:a.w.id,id:{[Op.in]:linked}},transaction:t})!==linked.length)return fail('Linked pages must belong to this workspace');
    await snapshot();await p.update({title:name(source.title,180)||'Untitled',blocks,version:p.version+1},{transaction:t});
   }else if(b.action==='trash'||b.action==='restore'){
    if(b.action==='trash'&&await P.count({where:{workspaceId:a.w.id,parentId:p.id,trashed:false},transaction:t}))return fail('Trash child pages first');

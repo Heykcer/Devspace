@@ -5,7 +5,7 @@ import {useEffect,useState,useRef} from 'react';
 import {MODULE_REGISTRY} from '@/core/registry.js';
 import {BrandLogo} from './BrandLogo.jsx';
 import {Icon} from './Icon.jsx';
-const groups=[['Workspace',['overview','projects','planner','teams']],['Training',['learn','competitions','training','typing']],['Knowledge',['docs','research']]];
+const groups=[['Workspace',['overview','projects','planner','teams']],['Training',['learn','competitions','training','code-lab','typing']],['Knowledge',['docs','research']]];
 export function Navbar(){
  const pathname=usePathname(),router=useRouter();
  const [user,setUser]=useState(null),[notifications,setNotifications]=useState([]),[unread,setUnread]=useState(0),[notif,setNotif]=useState(false),[menu,setMenu]=useState(false),[collapsed,setCollapsed]=useState(false),[theme,setTheme]=useState('system'),[query,setQuery]=useState(''),[error,setError]=useState('');

@@ -8,7 +8,7 @@ import { checkRateLimit, rateLimitResponse } from "@/core/rate-limit.js";
 
 export async function POST(request) {
  if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
-  const rl = checkRateLimit(request, { keyPrefix: "auth:login", limit: 15, windowMs: 60_000 });
+  const rl = await checkRateLimit(request, { keyPrefix: "auth:login", limit: 15, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   try {

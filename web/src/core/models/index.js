@@ -1,4 +1,5 @@
 import { DataTypes } from "sequelize";
+import { migrate, assertSchema } from "../migrations.mjs";
 import { getSequelize } from "../db.js";
 
 const sequelize = getSequelize();
@@ -162,7 +163,7 @@ export const TypingSession = sequelize.define(
 
 let ready;
 export async function ensureDbReady() {
-  if (!ready) ready = sequelize.sync().catch(error => { ready = undefined; throw error; });
+  if (!ready) ready = (process.env.NODE_ENV==='production'?assertSchema(sequelize):migrate(sequelize)).catch(error => { ready = undefined; throw error; });
   return ready;
 }
 
@@ -269,3 +270,10 @@ export const TrainingContest = sequelize.define('TrainingContest', {
  attempts:{type:DataTypes.JSONB,allowNull:false,defaultValue:{}},
  retrospective:{type:DataTypes.TEXT,allowNull:false,defaultValue:''},
 }, {tableName:'training_contests',indexes:[{fields:['userId','createdAt']},{fields:['teamId','createdAt']}]});
+
+export const AcademyCollection=sequelize.define('AcademyCollection',{
+ id:{type:DataTypes.UUID,defaultValue:DataTypes.UUIDV4,primaryKey:true},
+ userId:{type:DataTypes.UUID,allowNull:false,references:{model:'users',key:'id'},onDelete:'CASCADE'},
+ title:{type:DataTypes.STRING(100),allowNull:false},
+ items:{type:DataTypes.JSONB,allowNull:false,defaultValue:[]},
+},{tableName:'academy_collections',indexes:[{fields:['userId','createdAt']}]});

@@ -9,7 +9,7 @@ import { publicAccount } from '@/core/profile.js';
 import { getSequelize } from '@/core/db.js';
 export async function POST(request) {
  if(!requestOriginAllowed(request))return Response.json({error:'Cross-origin mutation denied.'},{status:403});
-  const rl=checkRateLimit(request,{keyPrefix:'auth:register',limit:10,windowMs:60000});
+  const rl=await checkRateLimit(request,{keyPrefix:'auth:register',limit:10,windowMs:60000});
   if(!rl.allowed)return rateLimitResponse(rl.retryAfterSec);
   let body,p;
   try {body=await request.json();p=validateProfile(body);}catch(e){return NextResponse.json({error:e.message},{status:400});}

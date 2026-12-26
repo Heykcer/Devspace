@@ -5,7 +5,7 @@ import { checkRateLimit, rateLimitResponse } from "@/core/rate-limit.js";
 import { getPaginationParams, paginatedResponse } from "@/core/pagination.js";
 
 export async function GET(request) {
-  const rl = checkRateLimit(request, { keyPrefix: "activity:get", limit: 120 });
+  const rl = await checkRateLimit(request, { keyPrefix: "activity:get", limit: 120 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const session = await getSessionUser();

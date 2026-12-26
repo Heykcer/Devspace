@@ -47,3 +47,5 @@ code,pre,.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monos
 .ws-conflict { border:1px solid #b87927; border-radius:8px; padding:12px; }
 .ws-conflict-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 @media(max-width:700px){.ws-conflict-columns{grid-template-columns:minmax(0,1fr)}}
+
+.ws-rich-input{min-height:2.5rem;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);padding:.6rem;border-radius:6px;outline-offset:2px}.ws-rich-input:focus{outline:2px solid currentColor}.ws-rich-input[contenteditable=false]{opacity:.8}
