@@ -1,4 +1,5 @@
-# devspace
+# codekaisen
+## A Developer Space
 
 Personal and team workspace for competitive programming (ICPC, IICPC), hackathons, client & personal projects, documentation, and research.
 
