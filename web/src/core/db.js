@@ -1,4 +1,5 @@
 import { Sequelize } from "sequelize";
+import pg from "pg";
 import {databasePool} from "./runtime-rules.mjs";
 
 const globalForDb = globalThis;
@@ -11,6 +12,7 @@ export function getSequelize() {
 
     globalForDb.__devspaceSequelize = new Sequelize(databaseUrl, {
       dialect: "postgres",
+      dialectModule: pg,
       logging: false,
       pool: databasePool(process.env),
     });
