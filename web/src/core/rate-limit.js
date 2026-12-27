@@ -23,7 +23,10 @@ export async function checkRateLimit(request, options={}) {
   // Periodic bounded garbage collection; no private identifiers stored.
   if(Math.random()<0.02)await db.query('DELETE FROM devspace_rate_buckets WHERE expires_at<now() AND bucket_key IN (SELECT bucket_key FROM devspace_rate_buckets WHERE expires_at<now() ORDER BY expires_at LIMIT 500)').catch(()=>{});
   return {allowed:hits<=limit,remaining:Math.max(0,limit-hits),retryAfterSec:hits<=limit?0:retry};
- }catch{return {allowed:false,remaining:0,retryAfterSec:30};}
+ }catch(err){
+  console.error('Rate limiter DB fallback:', err?.message || err);
+  return take(key,{limit,windowMs});
+ }
 }
 export function rateLimitResponse(retryAfterSec) {
  return Response.json({error:'Too many requests or rate limiter unavailable. Please try again later.'},{status:429,headers:{'Retry-After':String(retryAfterSec),'Cache-Control':'no-store'}});
