@@ -11,6 +11,8 @@ export function canonicalProblemLink(raw){
  if(host==='atcoder.jp'&&(m=/^\/contests\/([a-zA-Z0-9_-]{1,70})\/tasks\/([a-zA-Z0-9_-]{1,70})$/.exec(path))){const url=`https://atcoder.jp${path}`;return make(m[1]==='dp'&&/^dp_[a-z]$/.test(m[2])?'atcoder-dp-'+m[2].slice(-1):'import-'+createHash('sha256').update(url).digest('hex'),'AtCoder',url,m[2]);}
  if(host==='takeuforward.org'&&/^\/(?:data-structure|plus\/dsa\/problems|plus\/dsa\/)[a-zA-Z0-9_\-/]+$/.test(path)){const url=`https://${host}${path}`;return make('import-'+createHash('sha256').update(url).digest('hex'),'takeUforward',url,path.split('/').at(-1).replace(/-/g,' '));}
  if((host==='open.kattis.com'||host==='icpc.kattis.com')&&(m=/^\/problems\/([a-z0-9_-]{1,100})$/.exec(path))){const url=`https://${host}${path}`;return make('import-'+createHash('sha256').update('kattis:'+m[1]).digest('hex'),'Kattis',url,m[1]);}
+ if(host==='geeksforgeeks.org'&&(m=/^\/problems\/([a-z0-9-]{1,120})(?:\/1)?$/.exec(path))){const url=`https://${host}/problems/${m[1]}/1`;return make('import-'+createHash('sha256').update(url).digest('hex'),'GeeksforGeeks',url,m[1].replace(/-/g,' '));}
+ if(host==='codechef.com'&&(m=/^\/problems\/([A-Z0-9_]{1,40})$/.exec(path))){const url=`https://${host}/problems/${m[1]}`;return make('import-'+createHash('sha256').update(url).digest('hex'),'CodeChef',url,m[1]);}
  throw Error('Unsupported problem URL');
 }
 export function parseSheet(text,known=new Map()){

@@ -1,7 +1,7 @@
 import {seedTracks,seedPaths,seedCourses,seedPathCourses} from '../modules/academy/core/catalog.mjs';
 // Applied once, under a database transaction and advisory lock. Never use alter/force.
 export const BASELINE_MODELS=Object.freeze(['User','Problem','Doc','Team','TeamMember','Schedule','Plan','Notification','ActivityLog','TypingSession','Project','AcademyProgress','UserProfile','Workspace','WorkspaceMember','WorkspacePage','WorkspacePagePolicy','WorkspaceRevision','WorkspaceComment','AccountSecurity','AccountToken','TrainingContest']);
-export const REQUIRED_VERSION=6;
+export const REQUIRED_VERSION=7;
 export async function migrate(db){
  await db.transaction(async transaction=>{
   const opts={transaction};
@@ -40,6 +40,10 @@ export async function migrate(db){
    for(const name of ['AcademyTrack','AcademyPath','AcademyCourse','AcademyPathCourse','AcademyEnrollment'])await db.models[name].sync(opts);
    for(const [name,rows] of [['AcademyTrack',seedTracks],['AcademyPath',seedPaths],['AcademyCourse',seedCourses],['AcademyPathCourse',seedPathCourses]])await db.models[name].bulkCreate(rows,{...opts,ignoreDuplicates:true});
    await db.query('INSERT INTO devspace_schema_versions(version) VALUES (6)',opts);
+  }
+  if(!versions.has(7)){
+   for(const name of ['AcademyCourseContent','AcademyBankProblem'])await db.models[name].sync(opts);
+   await db.query('INSERT INTO devspace_schema_versions(version) VALUES (7)',opts);
   }
  });
 }
