@@ -9,3 +9,7 @@ The internal `devspace` identifiers are intentionally retained: session cookie, 
 ## Boundaries
 
 Route handlers may delegate to feature server modules; server modules must not be imported by client components. Existing Workspace rendering reuse remains supported. Research and Workspace are not merged in this patch. No CI workflows, dependencies, new services or infrastructure have been added.
+
+## Patch 7 — Unified knowledge entry points
+
+`/docs` and `/research` both render `modules/workspace/Workspace.jsx`. Research is a research-oriented entry point, not an independently filtered or private collection: the workspace selector and page tree expose the same authorized pages. Creating a page from Research uses the existing research review template. The legacy Markdown editor is retained in `modules/workspace/LegacyDocuments.jsx` (with a compatibility export at its old path) so original personal documents remain editable. Copying an owned legacy document is explicit, retains the original, and preserves its Markdown and tags in workspace blocks; it is not a two-way sync. Existing imported pages are returned rather than overwritten. The import list is paginated. Sharing a copy exposes it to the destination workspace's members under the existing policy. No schema change, new dependency, CI workflow or automatic migration is introduced. Engineering project snapshots continue to use the same workspace engine.

@@ -13,7 +13,7 @@ A developer workspace for competitive programming (ICPC, IICPC), hackathons, cli
 ## Features
 
 - **Competitions (`/competitions`, `/training`, `/code-lab`)**: ICPC/IICPC problem & topic tracker, curated practice sets, C++/Python templates, and optional Judge0 sample runner.
-- **Docs & Research (`/docs`, `/research`)**: Notion-like collaborative workspace for project documentation and research papers with Markdown export and revision history.
+- **Docs & Research (`/docs`, `/research`)**: Shared Notion-like workspace engine with research templates, Markdown export and revision history. Existing private Markdown documents remain accessible through the legacy view and can be explicitly copied to a workspace.
 - **Teams & Leaderboards (`/teams`)**: Username-based profiles, team formation, activity tracking, and team leaderboards.
 - **Planner & Notifications (`/planner`)**: Schedule creator, plan & milestone tracker, and in-app notification center.
 - **Typing Practice (`/typing`)**: Code (C++, Python, JS) and prose speed practice with WPM and accuracy tracking.

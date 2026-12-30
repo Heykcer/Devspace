@@ -1,3 +1,4 @@
+import {initialPageContent,legacyPageContent} from '@/modules/workspace/page-content.mjs';
 import {requestOriginAllowed} from '@/core/request-origin.mjs';
 import {projectSnapshot} from '@/modules/workspace/project-snapshot.mjs';
 import {permissions,mentions} from '@/modules/workspace/collaboration.mjs';
@@ -79,7 +80,8 @@ async function run(request,write){
    let parentId=b.parentId||null;if(parentId&&(!uuid(parentId)||!await P.findOne({where:{id:parentId,workspaceId:a.w.id,trashed:false},transaction:t})))return fail('Invalid parent');
    if(parentId&&!permissions(a.role,await Policy.findByPk(parentId,{transaction:t}),false,u.id).edit)return fail('Parent page editing not permitted',403);
    let title=name(b.title,180)||'Untitled',blocks=[],legacyId=null;
-   if(b.action==='importLegacy'){if(!uuid(b.docId))return fail('Invalid document');const doc=await Doc.findOne({where:{id:b.docId,userId:u.id},transaction:t});if(!doc)return fail('Document not found',404);const existing=await P.findOne({where:{workspaceId:a.w.id,legacyId:doc.id},transaction:t});if(existing)return json({page:existing});title=doc.title;legacyId=doc.id;blocks=[{id:randomUUID(),type:'markdown',text:doc.content||'',checked:false}];}
+   if(b.action==='createPage'){try{blocks=initialPageContent(b.template,randomUUID);}catch(e){return fail(e.message);}if(b.template==='research-review'&&!name(b.title,180))title='Untitled Research Paper';}
+   if(b.action==='importLegacy'){if(!uuid(b.docId))return fail('Invalid document');const doc=await Doc.findOne({where:{id:b.docId,userId:u.id},transaction:t});if(!doc)return fail('Document not found',404);const existing=await P.findOne({where:{workspaceId:a.w.id,legacyId:doc.id},transaction:t});if(existing)return json({page:existing});title=doc.title;legacyId=doc.id;try{blocks=legacyPageContent(doc,randomUUID);}catch(e){return fail(e.message);}}
    if(b.action==='importProject'){if(!uuid(b.projectId))return fail('Invalid project');const project=await Project.findOne({where:{id:b.projectId,userId:u.id},transaction:t});if(!project)return fail('Project not found',404);title=project.title;try{blocks=cleanBlocks(projectSnapshot(project,randomUUID));}catch(e){return fail(e.message);}}
    return json({page:await P.create({workspaceId:a.w.id,parentId,title,blocks,legacyId},{transaction:t})},201);
   }

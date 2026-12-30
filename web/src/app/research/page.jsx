@@ -1,5 +1,5 @@
-import { NotionWorkspace } from "@/modules/docs/NotionWorkspace.jsx";
+import Workspace from "@/modules/workspace/Workspace.jsx";
 
 export default function ResearchPage() {
-  return <NotionWorkspace category="research" heading="Research Papers" />;
+  return <Workspace view="research" />;
 }
