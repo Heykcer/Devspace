@@ -22,44 +22,45 @@ A developer workspace for competitive programming (ICPC, IICPC), hackathons, cli
 ## Workspace Structure
 
 ```text
-devspace/
-├── competitions/   # ICPC/IICPC solutions, C++/Python templates, and scripts/run_tests.py
-├── projects/       # clients/, hackathons/, personal/, and starter templates/
-├── docs/           # Engineering documentation and SDLC.md
-├── research/       # notes/ and papers/
-└── web/            # Next.js (App Router, JavaScript, Tailwind CSS) + PostgreSQL (Sequelize)
+codekaisen/
+├── .github/          # Issue and pull request templates
+├── docs/             # Architecture and compatibility notes
+└── web/
+    ├── public/       # Offline recovery and diagram assets
+    ├── scripts/      # Migration and release utilities
+    ├── src/
+    │   ├── app/      # Next.js pages, layouts and API entry points
+    │   ├── components/ # Shared UI
+    │   ├── core/     # Database, auth, security and infrastructure
+    │   └── modules/  # Feature implementations
+    └── tests/        # Unit and opt-in integration checks
 ```
 
 ## Quick Start
 
-### Prerequisites
-- **Node.js** 22.12+
-- **PostgreSQL**
-- **Python 3** (for `competitions/scripts/run_tests.py`)
+Prerequisites: Node.js 22.12+ and PostgreSQL.
 
-### 1. Web Hub (`web/`)
 ```bash
 cd web
 cp .env.example .env.local
-# Configure DATABASE_URL and SESSION_SECRET in .env.local
-npm install
+# Configure DATABASE_URL, SESSION_SECRET and APP_ORIGIN
+npm ci
 npm run db:migrate
 npm run dev
 ```
 
-### 2. Competitive Programming Test Runner
-```powershell
-python competitions/scripts/run_tests.py path/to/solution.py
-# or for C++
-python competitions/scripts/run_tests.py path/to/solution.cpp
-```
+Use `/code-lab` for optional Judge0 execution (administrator configuration required). No standalone Python runner is included in this repository.
 
-### 3. Build & Test
+## Local validation
+
+From `web/`:
+
 ```bash
-cd web
 npm test
 npm run build
 ```
+
+Database and integration smoke tests require a configured test environment; see `tests/db-migration-smoke.mjs` and `tests/integration-smoke.mjs` before running them. See [architecture notes](docs/architecture.md) for compatibility constraints.
 
 ## Contributing
 

@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import Link from 'next/link';
-import {useToast} from './ToastProvider.jsx';
+import {useToast} from '@/components/ToastProvider.jsx';
 export default function ProjectWorkspaceLink({project}){
  const toast=useToast();
  const [spaces,setSpaces]=useState(null),[selected,setSelected]=useState(''),[url,setUrl]=useState(''),[busy,setBusy]=useState(false);
