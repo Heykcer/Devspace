@@ -48,8 +48,10 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3">
         <div>
-          <label className="block text-xs font-medium text-ink">Email or username</label>
+          <label htmlFor="login-username" className="block text-xs font-medium text-ink">Email or username</label>
           <input
+            id="login-username"
+            name="username"
             type="text"
             aria-label="Email or username" autoComplete="username"
             required
@@ -60,8 +62,10 @@ export default function LoginPage() {
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-ink">Password</label>
+          <label htmlFor="login-password" className="block text-xs font-medium text-ink">Password</label>
           <input
+            id="login-password"
+            name="password"
             type="password" aria-label="Password" autoComplete="current-password"
             required
             value={password}

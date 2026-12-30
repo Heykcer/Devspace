@@ -173,8 +173,20 @@ export const Project = sequelize.define("Project", {
   title:{type:DataTypes.STRING(160),allowNull:false},
   category:{type:DataTypes.STRING(30),allowNull:false},
   description:{type:DataTypes.TEXT,defaultValue:""},
+  repoUrl:{type:DataTypes.STRING(300),defaultValue:""},
+  techStack:{type:DataTypes.STRING(200),defaultValue:""},
+  sdlcPhase:{type:DataTypes.STRING(30),defaultValue:"Discovery"},
+  archived:{type:DataTypes.BOOLEAN,defaultValue:false},
+  teamId:{type:DataTypes.UUID,allowNull:true},
   tasks:{type:DataTypes.JSONB,defaultValue:[]},
-}, {tableName:"projects",indexes:[{fields:["userId","createdAt"]}]});
+}, {tableName:"projects",indexes:[{fields:["userId","createdAt"]},{fields:["teamId","archived"]}]});
+
+export const ProjectMember = sequelize.define("ProjectMember", {
+  id:{type:DataTypes.UUID,defaultValue:DataTypes.UUIDV4,primaryKey:true},
+  projectId:{type:DataTypes.UUID,allowNull:false},
+  userId:{type:DataTypes.UUID,allowNull:false},
+  role:{type:DataTypes.STRING(20),allowNull:false,defaultValue:"member"},
+}, {tableName:"project_members",indexes:[{unique:true,fields:["projectId","userId"]},{fields:["userId"]}]});
 
 export const AcademyProgress = sequelize.define('AcademyProgress', {
   userId:{type:DataTypes.UUID,primaryKey:true,allowNull:false},
