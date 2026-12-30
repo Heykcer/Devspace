@@ -1,2 +1,2 @@
-import Academy from '@/modules/academy/Academy.jsx';
-export default function Learn(){return <Academy/>}
+import TrackCatalog from '@/modules/academy/TrackCatalog.jsx';
+export default function Learn(){return <TrackCatalog/>}

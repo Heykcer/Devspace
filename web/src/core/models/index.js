@@ -289,3 +289,14 @@ export const AcademyCollection=sequelize.define('AcademyCollection',{
  title:{type:DataTypes.STRING(100),allowNull:false},
  items:{type:DataTypes.JSONB,allowNull:false,defaultValue:[]},
 },{tableName:'academy_collections',indexes:[{fields:['userId','createdAt']}]});
+
+// Universal Academy catalog. Existing AcademyProgress remains unchanged.
+const catalogId=()=> ({type:DataTypes.STRING(100),primaryKey:true});
+const catalogTitle=()=> ({type:DataTypes.STRING(160),allowNull:false});
+const catalogPosition=()=> ({type:DataTypes.INTEGER,allowNull:false,defaultValue:0});
+const catalogPublished=()=> ({type:DataTypes.BOOLEAN,allowNull:false,defaultValue:false});
+export const AcademyTrack=sequelize.define('AcademyTrack',{id:catalogId(),title:catalogTitle(),position:catalogPosition(),published:catalogPublished()},{tableName:'academy_tracks'});
+export const AcademyPath=sequelize.define('AcademyPath',{id:catalogId(),trackId:{type:DataTypes.STRING(100),allowNull:false,references:{model:'academy_tracks',key:'id'}},title:catalogTitle(),position:catalogPosition(),published:catalogPublished()},{tableName:'academy_paths',indexes:[{fields:['trackId','position']}]});
+export const AcademyCourse=sequelize.define('AcademyCourse',{id:catalogId(),title:catalogTitle(),description:{type:DataTypes.TEXT,allowNull:false,defaultValue:''},delivery:{type:DataTypes.STRING(30),allowNull:false,defaultValue:'native'},published:catalogPublished()},{tableName:'academy_courses'});
+export const AcademyPathCourse=sequelize.define('AcademyPathCourse',{pathId:{type:DataTypes.STRING(100),primaryKey:true,references:{model:'academy_paths',key:'id'},onDelete:'CASCADE'},courseId:{type:DataTypes.STRING(100),primaryKey:true,references:{model:'academy_courses',key:'id'},onDelete:'CASCADE'},position:catalogPosition()},{tableName:'academy_path_courses'});
+export const AcademyEnrollment=sequelize.define('AcademyEnrollment',{userId:{type:DataTypes.UUID,primaryKey:true,references:{model:'users',key:'id'},onDelete:'CASCADE'},courseId:{type:DataTypes.STRING(100),primaryKey:true,references:{model:'academy_courses',key:'id'}}},{tableName:'academy_enrollments'});
