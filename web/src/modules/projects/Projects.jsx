@@ -16,6 +16,8 @@ import {
   canToggleTaskChecklist,
 } from "@/modules/projects/rules.mjs";
 
+import { planningSummary, taskBlockers } from "./planning.mjs";
+
 const PRIORITY_BADGE = {
   Low: "ds-badge",
   Medium: "ds-badge",
@@ -43,6 +45,9 @@ export default function Projects() {
   const [showArchived, setShowArchived] = useState(false);
   const [assigneeFilter, setAssigneeFilter] = useState("All");
   const [taskSearch, setTaskSearch] = useState("");
+  const [phaseFilter, setPhaseFilter] = useState("All");
+  const [kindFilter, setKindFilter] = useState("All");
+  const [boardView, setBoardView] = useState("Board");
 
   // Create project form
   const [title, setTitle] = useState("");
@@ -93,6 +98,8 @@ export default function Projects() {
     setTaskModal({ open: false, mode: "add", task: null });
     setAssigneeFilter("All");
     setTaskSearch("");
+    setPhaseFilter("All");
+    setKindFilter("All");
     if (project) {
       setMetaForm({
         title: project.title || "",
@@ -168,7 +175,11 @@ export default function Projects() {
   );
   const isLead = project?.myRole === "lead" || project?.isOwner;
 
+  const allTasks = project?.tasks || [];
+  const summary = planningSummary(allTasks);
   const filteredTasks = (project?.tasks || []).filter((t) => {
+    if (phaseFilter !== "All" && (t.phase || "Unassigned") !== phaseFilter) return false;
+    if (kindFilter !== "All" && (t.kind || "task") !== kindFilter) return false;
     if (assigneeFilter === "Mine" && t.assignee !== currentUsername) return false;
     if (assigneeFilter === "Unassigned" && t.assignee) return false;
     if (!["All", "Mine", "Unassigned"].includes(assigneeFilter) && t.assignee !== assigneeFilter) return false;
@@ -436,6 +447,11 @@ export default function Projects() {
                   </select>
                 </div>
 
+                <div className="flex flex-wrap gap-2">
+                  <select aria-label="Filter by SDLC phase" className="ds-field !w-auto" value={phaseFilter} onChange={e => setPhaseFilter(e.target.value)}>{["All", "Unassigned", ...SDLC_PHASES].map(p => <option key={p} value={p}>{p === "All" ? "All phases" : p}</option>)}</select>
+                  <select aria-label="Filter by task type" className="ds-field !w-auto" value={kindFilter} onChange={e => setKindFilter(e.target.value)}><option value="All">All types</option><option value="task">Tasks</option><option value="milestone">Milestones</option></select>
+                  <select aria-label="Task view" className="ds-field !w-auto" value={boardView} onChange={e => setBoardView(e.target.value)}><option>Board</option><option>List</option></select>
+                </div>
                 <button
                   type="button"
                   onClick={() => setTaskModal({ open: true, mode: "add", task: null })}
@@ -445,7 +461,22 @@ export default function Projects() {
                 </button>
               </div>
 
-              {/* 3-Column Kanban Board */}
+              <section className="ds-panel space-y-3" aria-label="Project planning summary">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-sm">
+                  <span>Progress: <strong>{summary.progress}%</strong></span>
+                  <span>Blocked: <strong>{summary.blocked}</strong></span>
+                  <span>Overdue (UTC): <strong>{summary.overdue}</strong></span>
+                  <span>Milestones: <strong>{summary.milestones.filter(t => t.status === "Done").length}/{summary.milestones.length}</strong></span>
+                </div>
+                <div className="flex flex-wrap gap-2 text-xs">{SDLC_PHASES.map(phase => { const group = allTasks.filter(t => t.phase === phase); return <span className="ds-badge" key={phase}>{phase}: {group.filter(t => t.status === "Done").length}/{group.length}</span>; })}</div>
+              </section>
+              {boardView === "List" ? (
+                <section className="ds-panel overflow-x-auto" aria-label="Task list">
+                  <table className="w-full text-left text-sm"><thead><tr>{["Task", "Status", "Phase", "Due", "Blockers"].map(label => <th className="p-2" key={label}>{label}</th>)}</tr></thead><tbody>{filteredTasks.map(t => <tr key={t.id} className="border-t border-line"><td className="p-2"><button type="button" className="text-left font-semibold" onClick={() => setTaskModal({ open: true, mode: "view", task: t })}>{t.kind === "milestone" ? "Milestone: " : ""}{t.title}</button>{t.parentId && <div className="text-xs text-muted">Parent: {allTasks.find(p => p.id === t.parentId)?.title}</div>}</td><td className="p-2">{t.status}</td><td className="p-2">{t.phase || "—"}</td><td className="p-2">{t.dueDate || "—"}</td><td className="p-2">{taskBlockers(t, allTasks).length}</td></tr>)}</tbody></table>
+                  {!filteredTasks.length && <p className="p-3 text-muted">No matching tasks.</p>}
+                </section>
+              ) : (
+              /* 3-Column Kanban Board */
               <div className="grid gap-4 md:grid-cols-3">
                 {TASK_STATUSES.map((status) => (
                   <section key={status} className="ds-panel kanban-column space-y-3">
@@ -505,6 +536,10 @@ export default function Projects() {
                                   ✓ {doneCount}/{todoBlocks.length}
                                 </span>
                               )}
+                              {t.kind === "milestone" && <span className="ds-badge">Milestone</span>}
+                              {t.phase && <span>{t.phase}</span>}
+                              {t.parentId && <span>Parent: {allTasks.find(p => p.id === t.parentId)?.title}</span>}
+                              {taskBlockers(t, allTasks).length > 0 && <span className="text-danger">Blocked ({taskBlockers(t, allTasks).length})</span>}
                               {t.dueDate && <span>Due: {t.dueDate}</span>}
                               {t.tags && <span>#{t.tags}</span>}
                             </div>
@@ -553,11 +588,14 @@ export default function Projects() {
                 ))}
               </div>
 
+              )}
+
               <TaskModalEditor
                 open={taskModal.open}
                 mode={taskModal.mode}
                 initialTask={taskModal.task}
                 members={members}
+                tasks={allTasks}
                 busy={busy}
                 canEdit={
                   taskModal.mode === "add" ||

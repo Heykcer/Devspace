@@ -1,3 +1,5 @@
+import { planningFields } from "./planning.mjs";
+
 export const SDLC_PHASES = Object.freeze([
   "Discovery",
   "Design",
@@ -110,6 +112,7 @@ export function normalizeTask(task) {
     tags,
     assignee,
     createdBy,
+    ...planningFields(task),
   };
 }
 

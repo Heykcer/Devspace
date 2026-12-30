@@ -27,6 +27,8 @@ import {
   sanitizeRepoUrl,
 } from "@/modules/projects/rules.mjs";
 
+import { planningFields, validateTaskGraph, validateCompletion } from "../planning.mjs";
+
 import { getUserTeams, getProjectRosterMap } from "./repository.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -233,6 +235,7 @@ export async function PATCH(request) {
     }
 
     let tasks = (p.tasks || []).map(normalizeTask).filter(Boolean);
+    const originalTasks = tasks;
     let assignedUser = null;
     let assignedTaskTitle = "";
 
@@ -248,6 +251,7 @@ export async function PATCH(request) {
         tags: b.tags || "",
         assignee: b.assignee || "",
         createdBy: a.username,
+        ...planningFields(b),
       });
       if (next) {
         tasks = [...tasks, next];
@@ -261,6 +265,7 @@ export async function PATCH(request) {
       }
       const updated = normalizeTask({
         ...prevTask,
+        ...planningFields(b),
         title: typeof b.title === "string" && b.title.trim() ? b.title : prevTask.title,
         description: b.description !== undefined ? b.description : prevTask.description,
         blocks: b.blocks !== undefined ? b.blocks : prevTask.blocks,
@@ -300,11 +305,18 @@ export async function PATCH(request) {
       if (!canEditTask(targetTask, a.username, isOwner)) {
         return reply("Only the task creator can remove this task", 403);
       }
+      if (tasks.some(t => t.parentId === b.taskId || (t.dependsOn || []).includes(b.taskId))) {
+        return reply("Remove task relationships before deleting this task", 409);
+      }
       tasks = tasks.filter((t) => t.id !== b.taskId);
     } else {
       return reply("Invalid task action", 400);
     }
 
+    const graphError = validateTaskGraph(tasks);
+    if (graphError) return reply(graphError, 400);
+    const completionError = validateCompletion(originalTasks, tasks);
+    if (completionError) return reply(completionError, 409);
     p.tasks = tasks;
     await p.save({ transaction });
 

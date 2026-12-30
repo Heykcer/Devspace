@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import BlockPreviewItem from "./BlockPreviewItem.jsx";
 import { Diagram } from "@/modules/workspace/KnowledgeTools.jsx";
 import {
+  SDLC_PHASES,
   TASK_BLOCK_TYPES,
   TASK_PRIORITIES,
   TASK_STATUSES,
@@ -81,6 +82,7 @@ export default function TaskModalEditor({
   mode = "add",
   initialTask = null,
   members = [],
+  tasks = [],
   busy = false,
   canEdit = true,
   canToggleTodo = true,
@@ -88,6 +90,11 @@ export default function TaskModalEditor({
   onClose,
   onSave,
 }) {
+  const [parentId, setParentId] = useState("");
+  const [dependsOn, setDependsOn] = useState([]);
+  const [kind, setKind] = useState("task");
+  const [phase, setPhase] = useState("");
+  const choices = tasks.filter(t => t.id !== initialTask?.id);
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState("Todo");
   const [priority, setPriority] = useState("Medium");
@@ -106,6 +113,10 @@ export default function TaskModalEditor({
 
   useEffect(() => {
     if (!open) return;
+    setParentId(initialTask?.parentId || "");
+    setDependsOn(initialTask?.dependsOn || []);
+    setKind(initialTask?.kind || "task");
+    setPhase(initialTask?.phase || "");
     setTitle(initialTask?.title || "");
     setStatus(TASK_STATUSES.includes(initialTask?.status) ? initialTask.status : "Todo");
     setPriority(TASK_PRIORITIES.includes(initialTask?.priority) ? initialTask.priority : "Medium");
@@ -361,6 +372,7 @@ export default function TaskModalEditor({
     const description = blocksToSummary(cleanedBlocks);
     await onSave({
       title,
+      parentId, dependsOn, kind, phase,
       status,
       priority,
       dueDate,
@@ -583,6 +595,24 @@ export default function TaskModalEditor({
             </div>
             )}
 
+            <section className="space-y-2 border-b border-line py-3" aria-label="Task planning">
+              <h3 className="text-sm font-bold">Planning</h3>
+              {previewMode ? (
+                <div className="text-xs space-y-1">
+                  <p>Type: {kind} · Phase: {phase || "Unassigned"}</p>
+                  <p>Parent: {choices.find(t => t.id === parentId)?.title || "None"}</p>
+                  <p>Prerequisites: {choices.filter(t => dependsOn.includes(t.id)).map(t => `${t.title} (${t.status})`).join(", ") || "None"}</p>
+                  <p>Subtasks: {tasks.filter(t => t.parentId && t.parentId === initialTask?.id).map(t => `${t.title} (${t.status})`).join(", ") || "None"}</p>
+                </div>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2 text-xs">
+                  <label>Type<select className="ds-field" value={kind} onChange={e => setKind(e.target.value)}><option value="task">Task</option><option value="milestone">Milestone</option></select></label>
+                  <label>SDLC phase<select className="ds-field" value={phase} onChange={e => setPhase(e.target.value)}><option value="">Unassigned</option>{SDLC_PHASES.map(p => <option key={p}>{p}</option>)}</select></label>
+                  <label>Parent task<select className="ds-field" value={parentId} onChange={e => setParentId(e.target.value)}><option value="">None</option>{choices.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+                  <fieldset className="space-y-1"><legend>Prerequisites</legend><div className="max-h-32 overflow-y-auto">{choices.map(t => <label key={t.id} className="flex items-center gap-2"><input type="checkbox" checked={dependsOn.includes(t.id)} onChange={e => setDependsOn(old => e.target.checked ? [...old, t.id] : old.filter(id => id !== t.id))}/>{t.title}</label>)}</div></fieldset>
+                </div>
+              )}
+            </section>
             {/* Clean Notion Block Canvas */}
             {previewMode ? (
               <div className="space-y-2.5 py-2">
